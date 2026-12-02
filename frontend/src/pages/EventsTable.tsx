@@ -274,6 +274,8 @@ const EventsTable = () => {
                                 <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
                             ) : (event.statuslevel === "info") ? (
                                 <img src={info} alt="info" title="Meldingen er under behandling" />
+                            ) : (event.statuslevel === "warning") ? (
+                                <>⚠️</>
                             ) : (event.statuslevel === "error") ? (
                                 <img src={err} alt="error" title="Meldingen feilet under behandling" />
                             ) : ""
@@ -323,6 +325,8 @@ const EventsTable = () => {
                                               <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
                                           ) : (msg.status === "info") ? (
                                               <img src={info} alt="info" title="Meldingen er under behandling" />
+                                          ) : (msg.status === "warning") ? (
+                                              <>⚠️</>
                                           ) : (msg.status === "error") ? (
                                               <img src={err} alt="error" title="Meldingen feilet under behandling" />
                                           ) : ""

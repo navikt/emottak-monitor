@@ -105,7 +105,7 @@ if (process.env.NODE_ENV === 'development') {
                     "avsender": "NAVmottak",
                     "cpaid": "nav:105732",
                     "antall": 7,
-                    "status": "error"
+                    "status": "warning"
                 },
                 {
                     "datomottat": "2026-06-17 13:52:46.113456",
@@ -340,7 +340,7 @@ if (process.env.NODE_ENV === 'development') {
                     "senderName":"Nav Mottak",
                     "cpaId":"nav:85298",
                     "count":64,
-                    "status":"Meldingen feilet under behandling"
+                    "status":"Advarsel under behandling av meldingen"
                 }, {
                     "receivedDate":"2026-06-17T13:35:32.428185+02:00[Europe/Oslo]",
                     "readableIdList":"IN.2606171336.orkl.8aa6db,OUT.2606171337.NAVM.58df2a,OUT.2606171338.NAVM.dd3344",
@@ -1348,6 +1348,7 @@ if (process.env.NODE_ENV === 'development') {
 function getStatusCode(status: string): string {
     switch (status) {
         case "Meldingen er under behandling": return "Informasjon";
+        case "Advarsel under behandling av meldingen": return "Advarsel";
         case "Meldingen feilet under behandling": return "Feil";
         case "Meldingen er ferdigbehandlet": return "Ferdigbehandlet";
         default: return "";

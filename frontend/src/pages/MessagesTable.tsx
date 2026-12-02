@@ -268,6 +268,8 @@ const MessagesTable = () => {
                                 <img src={ok} alt="ok" />
                             ) : (message.status === "info") ? (
                                 <img src={info} alt="info" />
+                            ) : (message.status === "warning") ? (
+                                <>⚠️</>
                             ) : (message.status === "error") ? (
                                 <img src={err} alt="error" />
                             ) : ""
@@ -305,6 +307,8 @@ const MessagesTable = () => {
                                               <img src={ok} alt="ok" />
                                           ) : (msg.status === "info") ? (
                                               <img src={info} alt="info" />
+                                          ) : (msg.status === "warning") ? (
+                                              <>⚠️</>
                                           ) : (msg.status === "error") ? (
                                               <img src={err} alt="error" />
                                           ) : ""

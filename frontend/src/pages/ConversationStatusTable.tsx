@@ -103,6 +103,8 @@ const ConversationStatusTable = () => {
                                                 <img src={ok} alt="ok" />
                                             ) : (message.latestStatus === "Informasjon") ? (
                                                 <img src={info} alt="info" />
+                                            ) : (message.latestStatus === "warning") ? (
+                                                <>⚠️</>
                                             ) : (message.latestStatus === "Feil") ? (
                                                 <img src={err} alt="error" />
                                             ) : ""

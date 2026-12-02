@@ -245,6 +245,8 @@ const MessagesTable = () => {
                                 <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
                             ) : (message.status === "Meldingen er under behandling") ? (
                                 <img src={info} alt="info" title="Meldingen er under behandling" />
+                            ) : (message.status === "warning") ? (
+                                <>⚠️</>
                             ) : (message.status === "Meldingen feilet under behandling") ? (
                                 <img src={err} alt="error" title="Meldingen feilet under behandling" />
                             ) : ""

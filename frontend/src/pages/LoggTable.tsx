@@ -248,7 +248,10 @@ const LoggTable = (props: LoggTableProps) => {
                       return (
                           <Table.Row key={logDetails.hendelsesid}>
                             <Table.DataCell className="tabell__td--sortert">
-                              <img src={(logDetails.statuslevel === "ok") ? ok : (logDetails.statuslevel === "error") ? err : info} alt={logDetails.statuslevel} />
+                              {logDetails.statuslevel === "warning" && <>⚠️</>}
+                              {logDetails.statuslevel !== "warning" &&
+                                <img src={(logDetails.statuslevel === "ok") ? ok : (logDetails.statuslevel === "error") ? err : info} alt={logDetails.statuslevel} />
+                              }
                             </Table.DataCell>
                             <Table.DataCell className="tabell__td--sortert">
                               {formatDatetime(logDetails.hendelsesdato)}

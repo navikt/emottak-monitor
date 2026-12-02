@@ -110,6 +110,8 @@ export default function AssociatedMessages({mottattDate, mottakId, conversationI
                                             <img src={ok} alt="ok" />
                                         ) : (message.status === "info") ? (
                                             <img src={info} alt="info" />
+                                        ) : (message.status === "warning") ? (
+                                            <>⚠️</>
                                         ) : (message.status === "error") ? (
                                             <img src={err} alt="error" />
                                         ) : ""
