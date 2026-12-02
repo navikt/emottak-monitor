@@ -1,8 +1,8 @@
- package no.nav.emottak.application.api
+package no.nav.emottak.application.api
 
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -165,7 +165,7 @@ fun Route.hentCpaxmlDetailEbms(httpClient: HttpClient): Route =
                 }
             }
         val responseBody = response.bodyAsText()
-        call.respondText(responseBody, contentType = io.ktor.http.ContentType.Text.Html, status = response.status)
+        call.respondText(responseBody, contentType = ContentType.Text.Html, status = response.status)
     }
 
 // Modal: Ved klikk på mottak-id (frontend: /logg)
