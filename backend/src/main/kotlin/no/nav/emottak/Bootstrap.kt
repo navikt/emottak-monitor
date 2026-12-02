@@ -6,7 +6,7 @@ import io.ktor.utils.io.InternalAPI
 import no.nav.emottak.application.ApplicationServer
 import no.nav.emottak.application.ApplicationState
 import no.nav.emottak.application.api.getCpaRepoScope
-import no.nav.emottak.application.api.getScope
+import no.nav.emottak.application.api.getEventManagerScope
 import no.nav.emottak.application.api.scopedAuthHttpClient
 import no.nav.emottak.application.createApplicationEngine
 import no.nav.emottak.application.getWellKnown
@@ -43,7 +43,7 @@ fun main() {
     val database = Database(config.database, vaultSecrets)
     log.info("Database is ok")
     val messageQueryService = MessageQueryService(database, config.database.prefix.value)
-    val scopedAuthHttpClient: HttpClient = scopedAuthHttpClient(getScope()).invoke()
+    val eventManagerHttpClient: HttpClient = scopedAuthHttpClient(getEventManagerScope()).invoke()
     val cpaRepoHttpClient: HttpClient = scopedAuthHttpClient(getCpaRepoScope()).invoke()
 
     val applicationState = ApplicationState()
@@ -55,7 +55,7 @@ fun main() {
             jwkProvider,
             wellKnown.issuer,
             messageQueryService,
-            scopedAuthHttpClient,
+            eventManagerHttpClient,
             cpaRepoHttpClient,
         )
     val applicationServer = ApplicationServer(applicationEngine, applicationState)

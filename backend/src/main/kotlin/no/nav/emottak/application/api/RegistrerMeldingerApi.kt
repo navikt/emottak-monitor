@@ -148,7 +148,7 @@ fun Route.hentHendelserEbms(httpClient: HttpClient): Route =
 
 // Cpa detaljer ebms (frontend: /cpaxmldetail)
 @InternalAPI
-fun Route.hentCpaxmlDetailEbms(httpClient: HttpClient): Route =
+fun Route.hentCpaXmlDetailEbms(httpClient: HttpClient): Route =
     get("/cpaxmldetail") {
         val cpaid = call.request.queryParameters["cpaId"]
         if (cpaid.isNullOrBlank()) {

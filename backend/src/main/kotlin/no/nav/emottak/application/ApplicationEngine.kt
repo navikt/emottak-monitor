@@ -29,7 +29,7 @@ import no.nav.emottak.application.api.hentAbonnementListe
 import no.nav.emottak.application.api.hentCPAListe
 import no.nav.emottak.application.api.hentConversationStatusEbms
 import no.nav.emottak.application.api.hentCpa
-import no.nav.emottak.application.api.hentCpaxmlDetailEbms
+import no.nav.emottak.application.api.hentCpaXmlDetailEbms
 import no.nav.emottak.application.api.hentFeilstatistikk
 import no.nav.emottak.application.api.hentHendelser
 import no.nav.emottak.application.api.hentHendelserEbms
@@ -53,11 +53,11 @@ fun createApplicationEngine(
     jwkProvider: JwkProvider,
     issuer: String,
     meldingService: MessageQueryService,
-    scopedAuthHttpClient: HttpClient,
+    eventManagerHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
 ): EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration> =
     embeddedServer(Netty, config.application.port.value) {
-        serverSetup(config, jwkProvider, issuer, applicationState, meldingService, scopedAuthHttpClient, cpaRepoHttpClient)
+        serverSetup(config, jwkProvider, issuer, applicationState, meldingService, eventManagerHttpClient, cpaRepoHttpClient)
     }
 
 @InternalAPI
@@ -67,7 +67,7 @@ private fun Application.serverSetup(
     issuer: String,
     applicationState: ApplicationState,
     meldingService: MessageQueryService,
-    scopedAuthHttpClient: HttpClient,
+    eventManagerHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
 ) {
     val retryQueueKafkaReaderService = RetryQueueKafkaReaderService(config.retryConsumer, config.kafka)
@@ -109,20 +109,20 @@ private fun Application.serverSetup(
         authenticate("jwt") {
             route("/v1") {
                 hentMeldinger(meldingService)
-                hentMeldingerEbms(scopedAuthHttpClient)
+                hentMeldingerEbms(eventManagerHttpClient)
                 hentHendelser(meldingService)
-                hentHendelserEbms(scopedAuthHttpClient)
+                hentHendelserEbms(eventManagerHttpClient)
                 hentLogg(meldingService)
-                hentLoggEbms(scopedAuthHttpClient)
-                hentCpaxmlDetailEbms(cpaRepoHttpClient)
+                hentLoggEbms(eventManagerHttpClient)
+                hentCpaXmlDetailEbms(cpaRepoHttpClient)
                 hentCpa(meldingService)
                 hentFeilstatistikk(meldingService)
-                hentRollerServicesAction(scopedAuthHttpClient)
-                hentCPAListe(meldingService, scopedAuthHttpClient)
-                hentPartnerListe(meldingService, scopedAuthHttpClient)
+                hentRollerServicesAction(eventManagerHttpClient)
+                hentCPAListe(meldingService, eventManagerHttpClient)
+                hentPartnerListe(meldingService, eventManagerHttpClient)
                 hentAbonnementListe(meldingService)
-                hentConversationStatusEbms(scopedAuthHttpClient)
-                hentRetryMeldinger(retryQueueKafkaReaderService, scopedAuthHttpClient)
+                hentConversationStatusEbms(eventManagerHttpClient)
+                hentRetryMeldinger(retryQueueKafkaReaderService, eventManagerHttpClient)
             }
         }
     }

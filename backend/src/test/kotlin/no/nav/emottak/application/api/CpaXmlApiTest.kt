@@ -34,7 +34,7 @@ class CpaXmlApiTest {
                 application {
                     routing {
                         route("/v1") {
-                            hentCpaxmlDetailEbms(upstream)
+                            hentCpaXmlDetailEbms(upstream)
                         }
                     }
                 }
@@ -63,7 +63,7 @@ class CpaXmlApiTest {
                 application {
                     routing {
                         route("/v1") {
-                            hentCpaxmlDetailEbms(upstream)
+                            hentCpaXmlDetailEbms(upstream)
                         }
                     }
                 }
@@ -84,7 +84,7 @@ class CpaXmlApiTest {
                 application {
                     routing {
                         route("/v1") {
-                            hentCpaxmlDetailEbms(upstream)
+                            hentCpaXmlDetailEbms(upstream)
                         }
                     }
                 }

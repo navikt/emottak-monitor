@@ -26,22 +26,22 @@ val LENIENT_JSON_PARSER =
         isLenient = true
     }
 
-private const val APP_NAME = "emottak-event-manager"
-private const val APP_SCOPE_PROPERTY = "EMOTTAK_EVENT_MANAGER_SCOPE"
+private const val APP_NAME_EVENT_MANAGER = "emottak-event-manager"
+private const val APP_SCOPE_EVENT_MANAGER_PROPERTY = "EMOTTAK_EVENT_MANAGER_SCOPE"
 
-private const val APP_REPO_NAME = "cpa-repo"
-private const val APP_REPO_SCOPE_PROPERTY = "EMOTTAK_CPA_REPO_SCOPE"
+private const val APP_NAME_CPA_REPO = "cpa-repo"
+private const val APP_SCOPE_CPA_REPO_PROPERTY = "EMOTTAK_CPA_REPO_SCOPE"
 
-fun getScope(): String =
+fun getEventManagerScope(): String =
     getEnvVar(
-        APP_SCOPE_PROPERTY,
-        "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_NAME/.default",
+        APP_SCOPE_EVENT_MANAGER_PROPERTY,
+        "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_NAME_EVENT_MANAGER/.default",
     )
 
 fun getCpaRepoScope(): String =
     getEnvVar(
-        APP_REPO_SCOPE_PROPERTY,
-        "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_REPO_NAME/.default",
+        APP_SCOPE_CPA_REPO_PROPERTY,
+        "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_NAME_CPA_REPO/.default",
     )
 
 private fun proxiedHttpClient() =
