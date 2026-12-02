@@ -41,7 +41,7 @@ fun main() {
 
     val database = Database(config.database, vaultSecrets)
     log.info("Database is ok")
-    val messageQueryService = MessageQueryService(database, config.database.prefix.value)
+    val messageQueryService = MessageQueryService(database, config.database.prefix.value, config.database.sqlTimeout)
     val scopedAuthHttpClient: HttpClient = scopedAuthHttpClient(getScope()).invoke()
 
     val applicationState = ApplicationState()
