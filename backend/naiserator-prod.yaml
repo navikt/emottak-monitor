@@ -47,6 +47,8 @@ spec:
     application:
       enabled: true
       tenant: nav.no
+  kafka:
+    pool: nav-prod
   webproxy: true
   ingresses:
     - "https://emottak-monitor.intern.nav.no"
