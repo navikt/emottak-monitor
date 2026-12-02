@@ -2,9 +2,9 @@ import { Button, Modal } from "@navikt/ds-react";
 import React from "react";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {AssociatedMessagesTable} from "../../pages/AssociatedMessagesTable";
+import CpaIdTable from "../CpaIdTable";
 
-const AssociatedMessagesTableModal = () => {
+const CpaIdTableModal = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -27,11 +27,11 @@ const AssociatedMessagesTableModal = () => {
                     >
                         Åpne som egen side
                     </Button>
-                    <AssociatedMessagesTable />
+                    <CpaIdTable />
                 </div>
             </Modal.Content>
         </Modal>
     );
 };
 
-export default AssociatedMessagesTableModal;
+export default CpaIdTableModal;
