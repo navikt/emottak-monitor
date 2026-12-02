@@ -25,7 +25,6 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.InternalAPI
-import no.nav.emottak.Environment
 import no.nav.emottak.application.api.hentAbonnementListe
 import no.nav.emottak.application.api.hentCPAListe
 import no.nav.emottak.application.api.hentConversationStatusEbms
@@ -39,14 +38,17 @@ import no.nav.emottak.application.api.hentLoggEbms
 import no.nav.emottak.application.api.hentMeldinger
 import no.nav.emottak.application.api.hentMeldingerEbms
 import no.nav.emottak.application.api.hentPartnerListe
+import no.nav.emottak.application.api.hentRetryMeldinger
 import no.nav.emottak.application.api.hentRollerServicesAction
 import no.nav.emottak.application.api.registerNaisApi
+import no.nav.emottak.configuration.Config
 import no.nav.emottak.services.MessageQueryService
+import no.nav.emottak.services.RetryQueueKafkaReaderService
 import org.slf4j.event.Level
 
 @InternalAPI
 fun createApplicationEngine(
-    env: Environment,
+    config: Config,
     applicationState: ApplicationState,
     jwkProvider: JwkProvider,
     issuer: String,
@@ -54,13 +56,13 @@ fun createApplicationEngine(
     scopedAuthHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
 ): EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration> =
-    embeddedServer(Netty, env.applicationPort) {
-        serverSetup(env, jwkProvider, issuer, applicationState, meldingService, scopedAuthHttpClient, cpaRepoHttpClient)
+    embeddedServer(Netty, config.application.port.value) {
+        serverSetup(config, jwkProvider, issuer, applicationState, meldingService, scopedAuthHttpClient, cpaRepoHttpClient)
     }
 
 @InternalAPI
 private fun Application.serverSetup(
-    env: Environment,
+    config: Config,
     jwkProvider: JwkProvider,
     issuer: String,
     applicationState: ApplicationState,
@@ -68,7 +70,8 @@ private fun Application.serverSetup(
     scopedAuthHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
 ) {
-    setupAuth(env, jwkProvider, issuer)
+    val retryQueueKafkaReaderService = RetryQueueKafkaReaderService(config.retryConsumer, config.kafka)
+    setupAuth(config.application.emottakMonitorClientId.value, jwkProvider, issuer)
     install(ContentNegotiation) {
         jackson {
             registerKotlinModule()
@@ -98,7 +101,7 @@ private fun Application.serverSetup(
         allowMethod(HttpMethod.Put)
         allowMethod(HttpMethod.Options)
         allowHeader("Content-Type")
-        allowHost(env.emottakFrontEndUrl, schemes = listOf("https", "https"))
+        allowHost(config.application.emottakFrontEndUrl.value, schemes = listOf("https", "https"))
         allowCredentials = true
     }
     routing {
@@ -119,6 +122,7 @@ private fun Application.serverSetup(
                 hentPartnerListe(meldingService, scopedAuthHttpClient)
                 hentAbonnementListe(meldingService)
                 hentConversationStatusEbms(scopedAuthHttpClient)
+                hentRetryMeldinger(retryQueueKafkaReaderService, scopedAuthHttpClient)
             }
         }
     }
