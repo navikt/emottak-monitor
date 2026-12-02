@@ -2,6 +2,7 @@ package no.nav.emottak.application.api
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -13,6 +14,7 @@ import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
@@ -142,6 +144,28 @@ fun Route.hentHendelserEbms(httpClient: HttpClient): Route =
             log.info("Henter hendelser fra events endepunktet til ebms ($url)")
             executeREST(httpClient, url)
         }
+    }
+
+// Cpa detaljer ebms (frontend: /cpaxmldetail)
+@InternalAPI
+fun Route.hentCpaXmlDetailEbms(httpClient: HttpClient): Route =
+    get("/cpaxmldetail") {
+        val cpaid = call.request.queryParameters["cpaId"]
+        if (cpaid.isNullOrBlank()) {
+            returnBadRequest("Mangler parameter: cpaId")
+            return@get
+        }
+        log.info("Henter cpa info for $cpaid")
+        val response =
+            httpClient.get("$cpaRepoUrl/cpa/view") {
+                expectSuccess = false
+                url {
+                    parameters.append("id", cpaid)
+                    log.info("Henter CPA i HTML-format ($url)")
+                }
+            }
+        val responseBody = response.bodyAsText()
+        call.respondText(responseBody, contentType = ContentType.Text.Html, status = response.status)
     }
 
 // Modal: Ved klikk på mottak-id (frontend: /logg)
