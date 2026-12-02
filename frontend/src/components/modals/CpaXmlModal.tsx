@@ -2,13 +2,9 @@ import { Button, Modal } from "@navikt/ds-react";
 import React from "react";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import LoggTable from "../pages/LoggTable";
+import CpaXmlDetail from "../../pages/CpaXmlDetail";
 
-type LoggTableModalProps = {
-  ebms: boolean;
-};
-
-const LoggTableModal = (props: LoggTableModalProps) => {
+const CpaXmlModal = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -26,16 +22,19 @@ const LoggTableModal = (props: LoggTableModalProps) => {
         <div>
           <Button
             onClick={() => {
-              navigate(location, { replace: true, state: location });
+              navigate(location.pathname + location.search, {
+                replace: true,
+                state: null,
+              });
             }}
           >
             Åpne som egen side
           </Button>
-          <LoggTable ebms={props.ebms} />
+          <CpaXmlDetail />
         </div>
       </Modal.Content>
     </Modal>
   );
 };
 
-export default LoggTableModal;
+export default CpaXmlModal;
