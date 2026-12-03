@@ -10,6 +10,7 @@ import FeilStatistikk from "../../pages/FeilStatistikk";
 import EventsTableEbms from "../../pages/EventsTableEbms";
 import MessagesTableEbms from "../../pages/MessagesTableEbms";
 import CpaListeTable from "../../pages/CpaListeTable";
+import CpaAdresseregister from "../../pages/CpaAdresseregister";
 import PartnerListeTable from "../../pages/PartnerListeTable";
 import LogsGrafana from "../../pages/LogsGrafana";
 import ConversationStatusTable from "../../pages/ConversationStatusTable";
@@ -31,6 +32,7 @@ export const pages: Page[] = [
   { title: "Hendelser ebms", path: "/hendelserebms", enableHeader: true, element: <EventsTableEbms /> },
   { title: "Conversation-status ebms", path: "/hentconversationstatusebms", enableHeader: true, element: <ConversationStatusTable /> },
   { title: "CPA-liste", path: "/cpaliste", enableHeader: false, element: <CpaListeTable /> },
+  { title: "CPAlisteadr", path: "/cpalisteadr", enableHeader: false, element: <CpaAdresseregister /> },
   { title: "Partnerliste", path: "/partnerliste", enableHeader: false, element: <PartnerListeTable /> },
   { title: "Abonnementliste", path: "/hentabonnementliste", enableHeader: false, element: <AbonnementTable /> },
   { title: "Logs i Grafana", path: "/grafana", enableHeader: true, element: <LogsGrafana /> },
