@@ -651,6 +651,7 @@ private fun RoutingContext.getQueryParameter(paramName: String): String = call.r
 private fun RoutingContext.getStatusDbValueEbms() =
     when (getQueryParameter("status")) {
         "Meldingen er under behandling" -> "Informasjon"
+        "Advarsel under behandling av meldingen" -> "Advarsel"
         "Meldingen feilet under behandling" -> "Feil"
         "Meldingen er ferdigbehandlet" -> "Ferdigbehandlet"
         else -> ""

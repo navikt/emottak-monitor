@@ -7,9 +7,7 @@ import useTableSorting from "../hooks/useTableSorting";
 import tableStyles from "../styles/Table.module.scss";
 import logStyles from "../styles/Logg.module.scss";
 import clsx from "clsx";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 import AssociatedMessages from "./AssociatedMessages";
 import GrafanaLogg from "../components/GrafanaLogg";
 import {formatDatetime} from "../util";
@@ -228,7 +226,7 @@ const LoggTable = (props: LoggTableProps) => {
                       return (
                           <Table.Row key={logDetails.hendelsesid}>
                             <Table.DataCell className="tabell__td--sortert">
-                              <img src={(logDetails.statuslevel === "ok") ? ok : (logDetails.statuslevel === "error") ? err : info} alt={logDetails.statuslevel} />
+                              <StatusIcon statuslevel={logDetails.statuslevel} />
                             </Table.DataCell>
                             <Table.DataCell className="tabell__td--sortert">
                               {formatDatetime(logDetails.hendelsesdato)}
