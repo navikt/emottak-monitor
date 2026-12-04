@@ -14,9 +14,7 @@ import {Link, useLocation} from "react-router-dom";
 import filterStyles from "../components/Filter.module.scss";
 import {Input} from "nav-frontend-skjema";
 import PrepopulatedFilter from "../components/PrepopulatedFilter";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 
 type MessageDto = {
   action: string;
@@ -240,17 +238,7 @@ const MessagesTable = () => {
                           className={clsx({[tableStyles.coloredRow]: index % 2})}
                       >
                         <Table.DataCell>
-                          {
-                            (message.status === "Meldingen er ferdigbehandlet") ? (
-                                <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
-                            ) : (message.status === "Meldingen er under behandling") ? (
-                                <img src={info} alt="info" title="Meldingen er under behandling" />
-                            ) : (message.status === "warning") ? (
-                                <>⚠️</>
-                            ) : (message.status === "Meldingen feilet under behandling") ? (
-                                <img src={err} alt="error" title="Meldingen feilet under behandling" />
-                            ) : ""
-                          }
+                          <StatusIcon statuslevel={message.status} />
                         </Table.DataCell>
                         <Table.DataCell className="tabell__td--sortert">
                           {formatDatetime(message.receivedDate)}

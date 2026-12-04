@@ -11,9 +11,7 @@ import {
     useConversationStatusSearch
 } from "../hooks/useConversationStatusSearch";
 import ConversationStatusFilterForm, {STATUS_OPTIONS} from "../components/ConversationStatusFilter";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 import {formatDatetime} from "../util";
 import useFilter from "../hooks/useFilter";
 import useTableSorting from "../hooks/useTableSorting";
@@ -98,17 +96,7 @@ const ConversationStatusTable = () => {
                                     className={clsx({[tableStyles.coloredRow]: index % 2})}
                                 >
                                     <Table.DataCell>
-                                        {
-                                            (message.latestStatus === "Ferdigbehandlet") ? (
-                                                <img src={ok} alt="ok" />
-                                            ) : (message.latestStatus === "Informasjon") ? (
-                                                <img src={info} alt="info" />
-                                            ) : (message.latestStatus === "warning") ? (
-                                                <>⚠️</>
-                                            ) : (message.latestStatus === "Feil") ? (
-                                                <img src={err} alt="error" />
-                                            ) : ""
-                                        }
+                                        <StatusIcon statuslevel={message.latestStatus} />
                                     </Table.DataCell>
                                     <Table.DataCell className="tabell__td--sortert">
                                         {formatDatetime(message.createdAt)}

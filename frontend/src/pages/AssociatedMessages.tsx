@@ -6,9 +6,7 @@ import RowWithContent from "../components/RowWithContent";
 import useFetch from "../hooks/useFetch";
 import tableStyles from "../styles/Table.module.scss";
 import ModalLink from "../components/ModalLink";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 import {formatDatetime, ISODatetime} from "../util";
 
 interface AssociatedMessagesProps {
@@ -105,17 +103,7 @@ export default function AssociatedMessages({mottattDate, mottakId, conversationI
                                 )}
                             >
                                 <Table.DataCell>
-                                    {
-                                        (message.status === "ok") ? (
-                                            <img src={ok} alt="ok" />
-                                        ) : (message.status === "info") ? (
-                                            <img src={info} alt="info" />
-                                        ) : (message.status === "warning") ? (
-                                            <>⚠️</>
-                                        ) : (message.status === "error") ? (
-                                            <img src={err} alt="error" />
-                                        ) : ""
-                                    }
+                                    <StatusIcon statuslevel={message.status} />
                                 </Table.DataCell>
                                 <Table.DataCell className="tabell__td--sortert">
                                     {formatDatetime(message.datomottat)}

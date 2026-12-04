@@ -402,7 +402,7 @@ if (process.env.NODE_ENV === 'development') {
                     "action": "EgenandelForesporsel",
                     "referanse": "1",
                     "avsender": "HEIANE LEGESENTER AS,  ( 915118305 )",
-                    "statuslevel": "info"
+                    "statuslevel": "warning"
                 },
                 {
                     "hendelsedato": "2026-06-17 13:43:59.975155",
@@ -566,7 +566,7 @@ if (process.env.NODE_ENV === 'development') {
                 "eventData": "{}",
                 "requestId": "c4c25b2e-3341-40ab-8bc1-b06269530092",
                 "readableId": "OUT.2606171341.NAVM.530092",
-                "status": "Informasjon",
+                "status": "Advarsel",
                 "role": "Ytelsesutbetaler",
                 "service": "Inntektsforesporsel",
                 "action": "InntektInformasjon",

@@ -13,9 +13,7 @@ import { initialFromDate, initialToDate, initialTime } from "../util";
 import {Link, useLocation} from "react-router-dom";
 import filterStyles from "../components/Filter.module.scss";
 import {Input} from "nav-frontend-skjema";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 
 type MessageInfo = {
   action: string;
@@ -263,17 +261,7 @@ const MessagesTable = () => {
                   return (
                       <Table.Row key={key} className={ clsx({[tableStyles.coloredRow]: groupIndex % 2}, tableStyles.cellTextAtTop) }>
                         <Table.DataCell>
-                          {
-                            (message.status === "ok") ? (
-                                <img src={ok} alt="ok" />
-                            ) : (message.status === "info") ? (
-                                <img src={info} alt="info" />
-                            ) : (message.status === "warning") ? (
-                                <>⚠️</>
-                            ) : (message.status === "error") ? (
-                                <img src={err} alt="error" />
-                            ) : ""
-                          }
+                          <StatusIcon statuslevel={message.status} />
                         </Table.DataCell>
                         <Table.DataCell className="tabell__td--sortert">
                           {message.datomottat.substring(0, 23)}
@@ -302,17 +290,7 @@ const MessagesTable = () => {
                                 {expandableMessages.map((msg) => (
                                     <tr key={msg.mottakid}>
                                       <td>
-                                        {
-                                          (msg.status === "ok") ? (
-                                              <img src={ok} alt="ok" />
-                                          ) : (msg.status === "info") ? (
-                                              <img src={info} alt="info" />
-                                          ) : (msg.status === "warning") ? (
-                                              <>⚠️</>
-                                          ) : (msg.status === "error") ? (
-                                              <img src={err} alt="error" />
-                                          ) : ""
-                                        }
+                                        <StatusIcon statuslevel={msg.status} />
                                       </td>
                                       <td>
                                         <Link
