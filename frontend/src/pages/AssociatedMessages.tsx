@@ -1,4 +1,4 @@
-import { Table } from "@navikt/ds-react";
+import {Table} from "@navikt/ds-react";
 import clsx from "clsx";
 import NavFrontendSpinner from "nav-frontend-spinner";
 import React, {useEffect} from "react";
@@ -131,4 +131,4 @@ export default function AssociatedMessages({mottattDate, mottakId, conversationI
             </Table>
         </>
     );
-} ;
+};
