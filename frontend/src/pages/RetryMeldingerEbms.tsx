@@ -12,7 +12,7 @@ import clsx from "clsx";
 import {MottakIdInfo} from "../models/MottakIdInfo";
 import Pageinformation from "../components/Pageinformation";
 import tableStyles from "../styles/Table.module.scss";
-import Ekspanderbartpanel from "nav-frontend-ekspanderbartpanel";
+import EkspanderbarLenke from "../components/EkspanderbarLenke";
 import {Link, useLocation} from "react-router-dom";
 
 type RetryMessageData = {
@@ -225,9 +225,9 @@ const RetryMeldingerEbms = () => {
                   >
                     <Table.DataCell>
                       {message.mottakId && (
-                          <Ekspanderbartpanel tittel={message.mottakId ?? message.requestId}>
+                          <EkspanderbarLenke id={message.requestId} tittel={message.mottakId}>
                             {message.requestId}
-                          </Ekspanderbartpanel>
+                          </EkspanderbarLenke>
                       )}
                       {!message.mottakId && (
                           <>{message.requestId}</>
