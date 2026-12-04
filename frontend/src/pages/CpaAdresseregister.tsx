@@ -1,4 +1,4 @@
-C:\Workspace\temp2\emottak-monitor\backend\src\main\kotlin\no\nav\emottak\application\api\RegistrerMeldingerApi.ktimport NavFrontendSpinner from "nav-frontend-spinner";
+import NavFrontendSpinner from "nav-frontend-spinner";
 import React, { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
