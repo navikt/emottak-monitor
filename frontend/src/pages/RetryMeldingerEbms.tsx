@@ -34,7 +34,7 @@ type RetryMessageDisplay = {
   requestId: string;
   timestamp: string;
   senderAddress: string;
-  retryCount: string;
+  retryCount: number;
   retryReason: string;
   retryableAfter: string;
   datoMottatt?: string;
@@ -78,7 +78,7 @@ const RetryMeldingerEbms = () => {
       requestId: retryMessage.requestId,
       timestamp: retryMessage.timestamp,
       senderAddress: retryMessage.senderAddress,
-      retryCount: retryMessage.retryCount,
+      retryCount: parseInt(retryMessage.retryCount),
       retryReason: retryMessage.retryReason,
       retryableAfter: retryMessage.retryableAfter,
       datoMottatt: retryMessage.message?.datoMottatt ?? undefined,
@@ -153,14 +153,12 @@ const RetryMeldingerEbms = () => {
     { key: "retryCount", name: "retryCount" },
     { key: "retryReason", name: "retryReason" },
     { key: "retryableAfter", name: "retryableAfter" },
-    { key: "datoMottatt", name: "Dato mottatt" },
+    { key: "datoMottatt", name: "Payload mottatt" },
     { key: "role", name: "Rolle" },
     { key: "service", name: "Service" },
     { key: "action", name: "Action" },
     { key: "cpaId", name: "Cpa-id" },
-    //{ key: "refparam", name: "refparam" },
     { key: "conversationId", name: "Conversation" },
-    //{ key: "messageId", name: "messageId" },
   ];
 
   const showSpinner = loading;

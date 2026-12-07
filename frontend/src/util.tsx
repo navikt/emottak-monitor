@@ -68,7 +68,7 @@ export function formatDatetime(datetimeParam: string | undefined) {
 }
 
 export function toTimestamp(epochMillis: string) {
-  return dayjs(Number.parseInt(epochMillis)).format('DD.MM.YYYY HH:mm:ss');
+  return dayjs(Number.parseInt(epochMillis)).format('YYYY-MM-DD HH:mm:ss');
 }
 
 export function convertDatetimeToUTC(datetimeParam: string) {

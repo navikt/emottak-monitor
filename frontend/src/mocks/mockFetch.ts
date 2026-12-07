@@ -1394,7 +1394,7 @@ if (process.env.NODE_ENV === 'development') {
                 "requestId": "7fa4d766-24bb-4f9e-af02-97126676b944",
                 "timestamp": "1794634601355",
                 "senderAddress": "skien@kommune.no",
-                "retryCount": "1",
+                "retryCount": "7",
                 "retryReason": "Role Fordringshaver matcher ikke service Inntektsforesporsel for party SKIEN KOMMUNE, pleie og omsorg",
                 "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
                 "message": null
