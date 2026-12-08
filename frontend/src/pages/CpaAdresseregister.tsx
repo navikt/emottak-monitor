@@ -41,7 +41,7 @@ const CpaAdresseregister = () => {
                                 return (
                                     <Table.Row key={Cpaid}>
                                         <Table.DataCell className="tabell__td--sortert">
-                                            {index}
+                                            {index + 1}
                                         </Table.DataCell>
                                         <Table.DataCell className="tabell__td--sortert">
                                             <Link
