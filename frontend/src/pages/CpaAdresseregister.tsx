@@ -37,7 +37,7 @@ const CpaAdresseregister = () => {
                     </Table.Header>
                     <Table.Body>
                         {!loading &&
-                            items.map((Cpaid, index = 1) => {
+                            items.map((Cpaid, index) => {
                                 return (
                                     <Table.Row key={Cpaid}>
                                         <Table.DataCell className="tabell__td--sortert">
