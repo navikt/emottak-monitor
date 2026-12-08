@@ -1,14 +1,16 @@
 import NavFrontendSpinner from "nav-frontend-spinner";
 import React, { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
 import tableStyles from "../styles/Table.module.scss";
 import useTableSorting from "../hooks/useTableSorting";
 import {Table} from "@navikt/ds-react";
 
-type CpaList = {
+type Cpaid = {
     cpaId: string;
 };
 const CpaAdresseregister = () => {
+    const location = useLocation();
     const { fetchState, callRequest } = useFetch<string[]>(
         `/v1/hentCpaAdrEbms`
     );
@@ -29,16 +31,26 @@ const CpaAdresseregister = () => {
                 <Table className={tableStyles.table}>
                     <Table.Header className={tableStyles.tableHeader}>
                         <Table.Row>
+                            <Table.HeaderCell>Indeks</Table.HeaderCell>
+                        </Table.Row>
+                        <Table.Row>
                             <Table.HeaderCell>CpaId</Table.HeaderCell>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
                         {!loading &&
-                            items.map((CpaList) => {
+                            items.map((Cpaid, index) => {
                                 return (
-                                    <Table.Row key={CpaList}>
+                                    <Table.Row key={Cpaid}>
                                         <Table.DataCell className="tabell__td--sortert">
-                                            {CpaList}
+                                            {index}
+                                        </Table.DataCell>
+                                        <Table.DataCell className="tabell__td--sortert">
+                                            <Link
+                                                key={Cpaid}
+                                                to={`/cpaxmldetail/${encodeURIComponent(Cpaid)}`}
+                                                state={{ backgroundLocation: location }}
+                                            >{Cpaid}</Link>
                                         </Table.DataCell>
                                     </Table.Row>
                                 );
