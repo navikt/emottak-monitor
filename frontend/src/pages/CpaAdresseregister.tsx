@@ -32,14 +32,12 @@ const CpaAdresseregister = () => {
                     <Table.Header className={tableStyles.tableHeader}>
                         <Table.Row>
                             <Table.HeaderCell>Indeks</Table.HeaderCell>
-                        </Table.Row>
-                        <Table.Row>
                             <Table.HeaderCell>CpaId</Table.HeaderCell>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
                         {!loading &&
-                            items.map((Cpaid, index) => {
+                            items.map((Cpaid, index = 1) => {
                                 return (
                                     <Table.Row key={Cpaid}>
                                         <Table.DataCell className="tabell__td--sortert">
