@@ -365,7 +365,7 @@ class HentMeldingerTest {
                 Pair("0", "Meldingen er opprettet"),
                 Pair("10", "Meldingen er under behandling"),
                 Pair("15", "Sendt til manuell behandling"),
-                Pair("20", "Advarsel"),
+                Pair("20", "Advarsel under behandling av meldingen"),
                 Pair("30", "Meldingen feilet under behandling"),
                 Pair("40", "Fatal feil oppstod under behandling"),
                 Pair("50", "Meldingen er ferdigbehandlet"),
