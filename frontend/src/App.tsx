@@ -1,17 +1,20 @@
+import "@navikt/ds-css";
 import "@navikt/ds-css-internal";
 import "nav-frontend-tabell-style";
 import React from "react";
 import { Location, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/layout/Layout";
 import { pages } from "./components/layout/Navbar";
-import LoggTableModal from "./components/LoggTableModal";
-import CpaXmlModal from "./components/CpaXmlModal";
+import AssociatedMessagesTable from "./pages/AssociatedMessagesTable";
 import CpaXmlDetail from "./pages/CpaXmlDetail";
 import CpaIdTable from "./pages/CpaIdTable";
 import IsAlive from "./pages/IsAlive";
 import IsReady from "./pages/IsReady";
 import LoggTable from "./pages/LoggTable";
-import CpaIdTableModal from "./components/CpaIdTableModal";
+import AssociatedMessagesTableModal from "./pages/modals/AssociatedMessagesTableModal";
+import CpaIdTableModal from "./pages/modals/CpaIdTableModal";
+import CpaXmlModal from "./pages/modals/CpaXmlModal";
+import LoggTableModal from "./pages/modals/LoggTableModal";
 import { RouteLocationContext } from "./components/RouteLocationContext";
 import { useTheme } from './hooks/useTheme';
 import { useCompactness } from './hooks/useCompactness';
@@ -51,6 +54,7 @@ export default function App() {
             <Route path="/cpaxmldetail/:cpaId" element={<CpaXmlDetail />} />
           </Route>
           <Route path="/cpa/:cpaid" element={<CpaIdTable />} />
+          <Route path="/conversation/:conversationId/readableId/:readableId" element={<AssociatedMessagesTable />} />
           <Route path="/isalive" element={<IsAlive />} />
           <Route path="/isready" element={<IsReady />} />
           <Route path="/metrics" element={<div>Metrics</div>} />
@@ -63,6 +67,7 @@ export default function App() {
           <Route path="/logg/:mottakid" element={<LoggTableModal ebms={false} />} />
           <Route path="/loggebms/:mottakid" element={<LoggTableModal ebms={true} />} />
           <Route path="/cpa/:cpaid" element={<CpaIdTableModal />} />
+          <Route path="/conversation/:conversationId/readableId/:readableId" element={<AssociatedMessagesTableModal />} />
           <Route path="/cpaxmldetail/:cpaId" element={<CpaXmlModal />} />
         </Routes>
       )}
