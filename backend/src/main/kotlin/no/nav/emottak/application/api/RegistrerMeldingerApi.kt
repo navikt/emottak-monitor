@@ -168,6 +168,19 @@ fun Route.hentCpaXmlDetailEbms(httpClient: HttpClient): Route =
         call.respondText(responseBody, contentType = ContentType.Text.Html, status = response.status)
     }
 
+@InternalAPI
+fun Route.hentCpaAdrEbms(httpClient: HttpClient): Route =
+    get("/hentCpaAdrEbms") {
+        log.info("Henter cpaliste som ikke blir brukt, i stedet norsk helse nett blir brukt for kommunikasjon.")
+        val response =
+            httpClient.get("$cpaRepoUrl/cpa/preferredSource/adresseregisteret") {
+                expectSuccess = false
+                contentType(ContentType.Application.Json)
+            }
+        val responseBody = response.bodyAsText()
+        call.respondText(responseBody, contentType = ContentType.Application.Json, status = response.status)
+    }
+
 // Modal: Ved klikk på mottak-id (frontend: /logg)
 @InternalAPI
 fun Route.hentLogg(meldingService: MessageQueryService): Route =
