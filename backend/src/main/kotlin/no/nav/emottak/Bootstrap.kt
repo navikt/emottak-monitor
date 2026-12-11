@@ -6,6 +6,7 @@ import io.ktor.utils.io.InternalAPI
 import no.nav.emottak.application.ApplicationServer
 import no.nav.emottak.application.ApplicationState
 import no.nav.emottak.application.api.getCpaRepoScope
+import no.nav.emottak.application.api.getEbmsAsyncScope
 import no.nav.emottak.application.api.getEventManagerScope
 import no.nav.emottak.application.api.scopedAuthHttpClient
 import no.nav.emottak.application.createApplicationEngine
@@ -45,6 +46,7 @@ fun main() {
     val messageQueryService = MessageQueryService(database, config.database.prefix.value)
     val eventManagerHttpClient: HttpClient = scopedAuthHttpClient(getEventManagerScope()).invoke()
     val cpaRepoHttpClient: HttpClient = scopedAuthHttpClient(getCpaRepoScope()).invoke()
+    val ebmsAsyncHttpClient: HttpClient = scopedAuthHttpClient(getEbmsAsyncScope()).invoke()
 
     val applicationState = ApplicationState()
 
@@ -57,6 +59,7 @@ fun main() {
             messageQueryService,
             eventManagerHttpClient,
             cpaRepoHttpClient,
+            ebmsAsyncHttpClient,
         )
     val applicationServer = ApplicationServer(applicationEngine, applicationState)
 

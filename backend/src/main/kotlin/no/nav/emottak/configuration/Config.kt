@@ -39,6 +39,7 @@ data class Database(
 data class BackendEndpoints(
     val eventManagerUrl: Url,
     val cpaRepoUrl: Url,
+    val ebmsAsyncUrl: Url,
 )
 
 data class RetryConsumer(

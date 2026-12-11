@@ -67,6 +67,9 @@ spec:
         - application: cpa-repo
           namespace: team-emottak
           cluster: prod-fss
+        - application: ebms-async
+          namespace: team-emottak
+          cluster: dev-fss
   envFrom:
     - configmap: emottak-monitor
   env:
@@ -91,3 +94,5 @@ spec:
       value: https://emottak-event-manager.intern.nav.no
     - name: CPA_REPO_URL
       value: https://cpa-repo-fss.intern.nav.no
+    - name: EBMS_ASYNC_URL
+      value: https://ebms-async-fss.intern.nav.no

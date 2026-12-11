@@ -13,11 +13,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.util.toLocalDateTime
 import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.CancellationException
@@ -58,6 +60,7 @@ import kotlin.uuid.Uuid
 
 val eventManagerUrl: String = config.backendEndpoints.eventManagerUrl.value
 val cpaRepoUrl: String = config.backendEndpoints.cpaRepoUrl.value
+val ebmsAsyncUrl: String = config.backendEndpoints.ebmsAsyncUrl.value
 val VALID_STATUS_TEXTS = listOf("created", "info", "manual", "warning", "error", "fatal", "ok")
 
 const val MAX_PAGE_SIZE = 1000
@@ -418,6 +421,7 @@ fun Route.hentConversationStatusEbms(httpClient: HttpClient): Route =
     }
 
 // Henting av meldinger som ligger på retry-kø (frontend: /retrymeldinger)
+@InternalAPI
 fun Route.hentRetryMeldinger(
     service: RetryQueueKafkaReaderService,
     httpClient: HttpClient,
@@ -531,6 +535,42 @@ private suspend fun mergeRetryData(
 }
 
 private fun List<String?>.toNonNullString() = this.filterNotNull().takeIf { it.isNotEmpty() }?.joinToString("\n")
+
+// Stoppe rekjøring av utvalgte retry-meldinger:
+@InternalAPI
+fun Route.stoppRetryMeldinger(httpClient: HttpClient): Route =
+    post("/stoppretrymeldinger") {
+        val requestIds =
+            try {
+                Json.decodeFromString<List<String>>(call.receiveText())
+            } catch (_: SerializationException) {
+                returnBadRequest("Forventer en JSON-liste med request-ID-er.")
+                return@post
+            }
+        if (requestIds.isEmpty()) {
+            returnBadRequest("Ingen request-ID-er oppgitt.")
+            return@post
+        }
+
+        try {
+            log.info("Ber ebms-async stoppe rekjøring av {} meldinger...", requestIds.size)
+            val response =
+                httpClient.post("$ebmsAsyncUrl/api/retry/incoming/skip") {
+                    expectSuccess = false
+                    contentType(ContentType.Application.Json)
+                    setBody(requestIds)
+                }
+            val responseBody = response.bodyAsText()
+            log.info("Stopp av rekjøring for {} meldinger returnerte HTTP {}.", requestIds.size, response.status.value)
+            call.respondText(responseBody, contentType = response.contentType(), status = response.status)
+        } catch (_: HttpRequestTimeoutException) {
+            log.warn("Tidsavbrudd ved kall mot ebms-async.")
+            call.respond(HttpStatusCode.GatewayTimeout, "Tidsavbrudd ved kall mot ebms-async.")
+        } catch (_: IOException) {
+            log.error("Kunne ikke kontakte ebms-async for å stoppe rekjøring.")
+            call.respond(HttpStatusCode.BadGateway, "Kunne ikke kontakte ebms-async for å stoppe rekjøring.")
+        }
+    }
 
 private suspend fun RoutingContext.getPageable(
     page: String?,
