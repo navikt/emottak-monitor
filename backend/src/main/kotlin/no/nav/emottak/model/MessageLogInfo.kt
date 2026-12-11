@@ -15,7 +15,7 @@ fun convertStatus(value: String?): String =
     when (value) {
         "Meldingen er opprettet", "Opprettet", "0" -> "created"
         "Sendt til manuell behandling", "Manuell behandling", "15" -> "manual"
-        "Advarsel under behandling", "Advarsel", "20" -> "warning"
+        "Advarsel under behandling av meldingen", "Advarsel", "20" -> "warning"
         "Meldingen feilet under behandling", "Feil", "30" -> "error"
         "Fatal feil oppstod under behandling", "Fatal feil", "40" -> "fatal"
         "Meldingen er ferdigbehandlet", "Ferdigbehandlet", "50" -> "ok"

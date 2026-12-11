@@ -84,19 +84,15 @@ fun scopedAuthHttpClient(scope: String): () -> HttpClient =
                                         "&scope=" + scope +
                                         "&grant_type=client_credentials"
                                 log.info("Autentiserings server URL: ${getEnvVar("AZURE_OPENID_CONFIG_TOKEN_ENDPOINT")}")
-                                log.info("Autentiserings forespørsel: $request")
-
                                 setBody(request)
                             }.bodyAsText()
                             .let { tokenResponseString ->
-                                log.info("The token response string we received was: $tokenResponseString")
                                 SignedJWT.parse(
                                     LENIENT_JSON_PARSER.decodeFromString<Map<String, String>>(
                                         tokenResponseString,
                                     )["access_token"] as String,
                                 )
                             }.let { parsedJwt ->
-                                log.info("After parsing it, we got: $parsedJwt")
                                 BearerTokens(parsedJwt.serialize(), "refresh token is unused")
                             }
                     }
