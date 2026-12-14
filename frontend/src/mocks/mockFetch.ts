@@ -1407,6 +1407,35 @@ if (process.env.NODE_ENV === 'development') {
 
         return [200, payload];
     });
+
+    // Mocke kall til v1/stoppretrymeldinger:
+    mock.onPost(/\/v1\/stoppretrymeldinger/).reply((config) => {
+        console.log("Mocker stoppretrymeldinger:", config.url);
+
+        let requestIds: unknown;
+        try { requestIds = JSON.parse(config.data); }
+        catch {  return [400, "Forventer en JSON-liste med request-ID-er."]; }
+
+        if (!Array.isArray(requestIds) ||
+            requestIds.length === 0 ||
+            !requestIds.every((id) => typeof id === "string")
+        ) {
+            return [400, "Ingen request-ID-er oppgitt."];
+        }
+        let invalidRequestIds = [];
+        let alreadySkippingIds = [];
+        if (requestIds.indexOf("7fa4d766-24bb-4f9e-af02-97126676b944") > -1) {
+            invalidRequestIds.push("7fa4d766-24bb-4f9e-af02-97126676b944")
+        }
+        if (requestIds.indexOf("931c5b8f-7781-4d18-b924-345fb86ecd52") > -1) {
+            alreadySkippingIds.push("931c5b8f-7781-4d18-b924-345fb86ecd52")
+        }
+        console.log("Antall i invalidRequestIds: " + invalidRequestIds.length + ", Antall i alreadySkippingIds: " + alreadySkippingIds.length);
+        return [200, {
+            invalidRequestIds: invalidRequestIds,
+            alreadySkippingIds: alreadySkippingIds,
+        }];
+    });
 }
 
 function getStatusCode(status: string): string {

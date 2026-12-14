@@ -21,7 +21,7 @@ code {
   color: var(--text-primary);
 }
 
-input:not([name="hour24"]):not([name="minute"]),
+input:not([name="hour24"]):not([name="minute"]):not([data-custom-checkbox]),
 select,
 option,
 button,
