@@ -74,5 +74,4 @@ const CpaAdresseregister = () => {
         </div>
     );
 };
-
 export default CpaAdresseregister;

@@ -117,6 +117,7 @@ private fun Application.serverSetup(
                 hentLoggEbms(eventManagerHttpClient)
                 hentCpaXmlDetailEbms(cpaRepoHttpClient)
                 hentCpaAdrEbms(cpaRepoHttpClient)
+                hentLoggEbms(eventManagerHttpClient)
                 hentCpa(meldingService)
                 hentFeilstatistikk(meldingService)
                 hentRollerServicesAction(eventManagerHttpClient)
