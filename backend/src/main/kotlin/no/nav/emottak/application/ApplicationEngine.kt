@@ -29,6 +29,7 @@ import no.nav.emottak.application.api.hentAbonnementListe
 import no.nav.emottak.application.api.hentCPAListe
 import no.nav.emottak.application.api.hentConversationStatusEbms
 import no.nav.emottak.application.api.hentCpa
+import no.nav.emottak.application.api.hentCpaAdrEbms
 import no.nav.emottak.application.api.hentCpaXmlDetailEbms
 import no.nav.emottak.application.api.hentFeilstatistikk
 import no.nav.emottak.application.api.hentHendelser
@@ -127,6 +128,7 @@ private fun Application.serverSetup(
                 hentLogg(meldingService)
                 hentLoggEbms(eventManagerHttpClient)
                 hentCpaXmlDetailEbms(cpaRepoHttpClient)
+                hentCpaAdrEbms(cpaRepoHttpClient)
                 hentCpa(meldingService)
                 hentFeilstatistikk(meldingService)
                 hentRollerServicesAction(eventManagerHttpClient)
