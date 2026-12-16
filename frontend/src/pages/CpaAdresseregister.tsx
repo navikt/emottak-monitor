@@ -27,7 +27,13 @@ const CpaAdresseregister = () => {
     useEffect(() => {
             callRequest();
     }, [callRequest]);
+
     const { items } = useTableSorting(data ?? []);
+    const currentTableData = useMemo(() => {
+        const firstPageIndex = (currentPage - 1) * pageSize;
+        const lastPageIndex = firstPageIndex + pageSize;
+        return items.slice(firstPageIndex, lastPageIndex);
+    }, [currentPage, pageSize, items]);
 
     return (
         <div>
@@ -52,7 +58,7 @@ const CpaAdresseregister = () => {
                     </Table.Header>
                     <Table.Body>
                         {!loading &&
-                            items.map((Cpaid, index) => {
+                            currentTableData.map((Cpaid, index) => {
                                 return (
                                     <Table.Row key={Cpaid}>
                                         <Table.DataCell className="tabell__td--sortert">

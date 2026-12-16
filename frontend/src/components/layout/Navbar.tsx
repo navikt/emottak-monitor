@@ -33,7 +33,7 @@ export const pages: Page[] = [
   { title: "Hendelser ebms", path: "/hendelserebms", enableHeader: true, element: <EventsTableEbms /> },
   { title: "Conversation-status ebms", path: "/hentconversationstatusebms", enableHeader: true, element: <ConversationStatusTable /> },
   { title: "CPA-liste", path: "/cpaliste", enableHeader: false, element: <CpaListeTable /> },
-  { title: "CPAlisteadr", path: "/cpalisteadr", enableHeader: false, element: <CpaAdresseregister /> },
+  { title: "Adresseregisteret", path: "/cpalisteadr", enableHeader: false, element: <CpaAdresseregister /> },
   { title: "Partnerliste", path: "/partnerliste", enableHeader: false, element: <PartnerListeTable /> },
   { title: "Abonnementliste", path: "/hentabonnementliste", enableHeader: false, element: <AbonnementTable /> },
   { title: "Logs i Grafana", path: "/grafana", enableHeader: true, element: <LogsGrafana /> },
