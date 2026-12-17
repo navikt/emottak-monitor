@@ -1,7 +1,7 @@
-import { Table } from "@navikt/ds-react";
+import {Button, Table} from "@navikt/ds-react";
 import clsx from "clsx";
 import NavFrontendSpinner from "nav-frontend-spinner";
-import React, { useEffect, useState } from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import RowWithContent from "../components/RowWithContent";
 import useDebounce from "../hooks/useDebounce";
 import useFetch from "../hooks/useFetch";
@@ -22,11 +22,12 @@ type MessageDto = {
   senderName: string;
   cpaId: string;
   receivedDate: string;
-  readableIdList: string;
+  conversationId: string;
   referenceParameter: string;
   role: string;
   service: string;
   status: string;
+  readableId: string;
 };
 
 type PageDto = {
@@ -67,6 +68,8 @@ const MessagesTable = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+
   const url = `/v1/hentmeldingerebms?fromDate=${debouncedFromDate}%20${debouncedFromTime}` +
       `&toDate=${debouncedToDate}%20${debouncedToTime}` +
       `&mottakId=${debouncedMottakId}&cpaId=${debouncedCpaId}&messageId=${debouncedMessageId}` +
@@ -88,6 +91,27 @@ const MessagesTable = () => {
 
   const { loading, error, data } = fetchState;
   const messages = data?.content ?? [];
+  const toggleGroup = (key: string) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
+
+  const groupedByConversation = useMemo(() => {
+        const map = new Map<string, MessageDto[]>();
+        for (const msg of messages) {
+          const key = msg.conversationId;
+          if (!map.has(key)) { map.set(key, []); }
+          map.get(key)!.push(msg);
+        }
+        return Array.from(map.values()).map((group) => {
+          const sortedGroup = [...group].sort((a, b) => a.receivedDate.localeCompare(b.receivedDate));
+          return { ...sortedGroup[0], groupMessages: sortedGroup };
+        });
+      }, [messages]
+  );
 
   useEffect(() => {
     callRequest();
@@ -112,7 +136,7 @@ const MessagesTable = () => {
     items: filteredAndSortedMessages,
     requestSort,
     sortConfig,
-  } = useTableSorting(filteredMessages);
+  } = useTableSorting(groupedByConversation);
 
   const getClassNamesFor = (name: keyof MessageDto) => {
     if (!sortConfig) {
@@ -129,10 +153,11 @@ const MessagesTable = () => {
     }
   };
 
-  const headers: { key: keyof MessageDto; name: string }[] = [
+  const headers: { key: keyof MessageDto | "collapse"; name: string }[] = [
     { key: "status", name: "" },
     { key: "receivedDate", name: "Mottatt" },
-    { key: "readableIdList", name: "Mottak-id" },
+    { key: "collapse", name: "" },
+    { key: "readableId", name: "Mottak-id" },
     { key: "role", name: "Role" },
     { key: "service", name: "Service" },
     { key: "action", name: "Action" },
@@ -214,8 +239,13 @@ const MessagesTable = () => {
               {headers.map(({key, name}) => (
                   <Table.HeaderCell
                       key={key}
-                      onClick={() => requestSort(key)}
-                      className={getClassNamesFor(key)}
+                      onClick={() => key !== "collapse" && requestSort(key)}
+                      className={key !== "collapse" ? getClassNamesFor(key) : undefined}
+                      style={
+                        key === "collapse" ? {width: "1px", padding: "0 4px", whiteSpace: "nowrap"} :
+                        key === "receivedDate" ? { width: "11.5em"} :
+                            undefined
+                      }
                   >
                     {name}
                   </Table.HeaderCell>
@@ -231,29 +261,62 @@ const MessagesTable = () => {
             {showErrorMessage && <RowWithContent colSpan={headers.length}>{error.message}</RowWithContent>}
             {showNoDataMessage && <RowWithContent colSpan={headers.length}>Ingen meldinger funnet !</RowWithContent>}
             {showData &&
-                filteredAndSortedMessages.map((message, index) => {
+                filteredAndSortedMessages.map((message, groupIndex) => {
+                  const key = message.conversationId;
+                  const isExpanded = expandedGroups.has(key);
+                  const expandableMessages:MessageDto[] = message.groupMessages.slice(1);
                   return (
                       <Table.Row
-                          key={message.cpaId + index}
-                          className={clsx({[tableStyles.coloredRow]: index % 2})}
+                          key={message.conversationId}
+                          className={clsx({[tableStyles.coloredRow]: groupIndex % 2}, tableStyles.cellTextAtTop)}
                       >
                         <Table.DataCell>
                           <StatusIcon statuslevel={message.status} />
                         </Table.DataCell>
                         <Table.DataCell className="tabell__td--sortert">
-                          {formatDatetime(message.receivedDate)}
+                          {message.receivedDate.substring(0, 23)}
+                        </Table.DataCell>
+                        <Table.DataCell style={{width: "1px", padding: "0 1px", whiteSpace: "nowrap"}}>
+                          {expandableMessages.length > 0 && (
+                              <Button
+                                  variant="primary"
+                                  size="xsmall"
+                                  onClick={() => toggleGroup(key)}
+                              >
+                                {isExpanded ? "-" : "+"}
+                              </Button>
+                          )}
                         </Table.DataCell>
                         <Table.DataCell>
-                          {message.readableIdList.split(",").map((readableId, idx, arr) => (
-                              <React.Fragment key={readableId}>
-                                <Link
-                                    key={readableId}
-                                    to={`/loggebms/${readableId}`}
-                                    state={{backgroundLocation: location}}
-                                >{readableId}</Link>
-                                {idx < arr.length - 1 && ', '}
-                              </React.Fragment>
-                          ))}
+                          <Link
+                              to={`/logg/${message.readableId}`}
+                              state={{backgroundLocation: location}}
+                          >{message.readableId}</Link>
+                          { isExpanded && (
+                              <table className={tableStyles.expandableTable}>
+                                <thead>
+                                </thead>
+                                <tbody>
+                                {expandableMessages.map((msg) => (
+                                    <tr key={msg.readableId}>
+                                      <td>
+                                        <StatusIcon statuslevel={msg.status} />
+                                      </td>
+                                      <td>
+                                        <Link
+                                            to={`/logg/${msg.readableId}`}
+                                            state={{backgroundLocation: location}}
+                                        >{msg.readableId}</Link>
+                                      </td>
+                                      <td>{msg.role}</td>
+                                      <td>{msg.service}</td>
+                                      <td>{msg.action}</td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                              </table>
+                          )
+                          }
                         </Table.DataCell>
                         <Table.DataCell>{message.role}</Table.DataCell>
                         <Table.DataCell>{message.service}</Table.DataCell>
