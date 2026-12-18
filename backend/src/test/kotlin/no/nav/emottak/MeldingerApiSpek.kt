@@ -1,5 +1,9 @@
 package no.nav.emottak
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.auth0.jwk.JwkProviderBuilder
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
@@ -815,21 +819,36 @@ class MeldingerApiSpek :
                                 "emottak-event-manager returnerte ugyldig JSON (SerializationException).",
                         )
                     val data = getRetryMessages()
-                    for ((failure, failureMessage) in failures) {
-                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
-                        val mockHttpClient =
-                            HttpClient(MockEngine { throw failure }) {
-                                install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                    val logger = log.shouldBeInstanceOf<Logger>()
+                    val originalAdditivity = logger.isAdditive
+                    val appender = ListAppender<ILoggingEvent>().apply { start() }
+                    logger.addAppender(appender)
+                    logger.isAdditive = false
+                    try {
+                        for ((failure, failureMessage) in failures) {
+                            appender.list.clear()
+                            coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
+                            val mockHttpClient =
+                                HttpClient(MockEngine { throw failure }) {
+                                    install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                                }
+                            withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
+                                val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
+                                response.status shouldBe HttpStatusCode.OK
+                                val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
+                                retryMessageData shouldNotBe null
+                                retryMessageData.retryMessages shouldBe data.retryMessages
+                                retryMessageData.warning shouldBe failureMessage
+                                retryMessageData.warning shouldNotContain "Secret"
                             }
-                        withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                            val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
-                            response.status shouldBe HttpStatusCode.OK
-                            val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
-                            retryMessageData shouldNotBe null
-                            retryMessageData.retryMessages shouldBe data.retryMessages
-                            retryMessageData.warning shouldBe failureMessage
-                            retryMessageData.warning shouldNotContain "Secret"
+                            val loggedFailure = appender.list.single { it.formattedMessage == failureMessage }
+                            loggedFailure.level shouldBe if (failure is HttpRequestTimeoutException) Level.WARN else Level.ERROR
+                            loggedFailure.throwableProxy?.className shouldBe failure.javaClass.name
                         }
+                    } finally {
+                        logger.isAdditive = originalAdditivity
+                        logger.detachAppender(appender)
+                        appender.stop()
                     }
                 }
 
