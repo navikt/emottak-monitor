@@ -965,7 +965,7 @@ class MeldingerApiSpek :
                             val response = client.getWithAuth("/v1/hentretrymeldinger?retning=$retning")
                             response.status shouldBe HttpStatusCode.OK
                             val mottattRetning = slot<String>()
-                            coVerify (exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
+                            coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
                             mottattRetning.captured shouldBe retning
                             clearMocks(mockKafkaService)
                         }
@@ -979,7 +979,7 @@ class MeldingerApiSpek :
                         val response = client.getWithAuth("/v1/hentretrymeldinger")
                         response.status shouldBe HttpStatusCode.OK
                         val mottattRetning = slot<String>()
-                        coVerify (exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
+                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
                         mottattRetning.captured shouldBe ""
                     }
                 }

@@ -20,13 +20,102 @@ import java.util.Optional
 
 class RetryQueueKafkaReaderServiceSpek :
     StringSpec({
-        "returns an empty result for an empty topic and closes the consumer without committing" {
-            val consumer = RetryTestConsumer(emptyList())
-            val data = service(consumer).hentRetryMeldinger()
-            data.retryMessages shouldBe emptyList()
-            data.warning shouldBe null
-            consumer.wasClosed shouldBe true
-            consumer.commitCount shouldBe 0
+        listOf("in" to TOPIC_IN, "out" to TOPIC_OUT).forEach { (direction, topic) ->
+            "returns an empty result for an empty $direction topic and closes the consumer without committing" {
+                val consumer = RetryTestConsumer(emptyList(), topic = topic)
+                val data = service(consumer).hentRetryMeldinger(direction)
+                data.retryMessages shouldBe emptyList()
+                data.warning shouldBe null
+                consumer.wasClosed shouldBe true
+                consumer.commitCount shouldBe 0
+            }
+
+            "reads the $direction topic newest first with retry headers and stops before a repeated key" {
+                val newest =
+                    record(3, "$direction-newest", topic).apply {
+                        headers().add("senderAddress", "test-sender".toByteArray())
+                        headers().add("retryCount", "2".toByteArray())
+                        headers().add("retryReason", "test-reason".toByteArray())
+                        headers().add("retryableAfter", "987654321".toByteArray())
+                    }
+                val consumer =
+                    RetryTestConsumer(
+                        listOf(
+                            record(0, "$direction-older", topic),
+                            record(1, "$direction-newest", topic),
+                            record(2, "$direction-previous", topic),
+                            newest,
+                        ),
+                        topic = topic,
+                    )
+
+                val data = service(consumer).hentRetryMeldinger(direction)
+
+                data.retryMessages.map { it.requestId } shouldBe listOf("$direction-newest", "$direction-previous")
+                with(data.retryMessages.first()) {
+                    timestamp shouldBe "123456789"
+                    senderAddress shouldBe "test-sender"
+                    retryCount shouldBe "2"
+                    retryReason shouldBe "test-reason"
+                    retryableAfter shouldBe "987654321"
+                    message shouldBe null
+                }
+                data.warning shouldBe null
+                consumer.wasClosed shouldBe true
+                consumer.commitCount shouldBe 0
+            }
+
+            "rejects multiple partitions in the $direction topic rather than returning a partial result" {
+                val consumer =
+                    RetryTestConsumer(emptyList(), topic = topic).apply {
+                        updatePartitions(topic, listOf(partitionInfo(topic, 0), partitionInfo(topic, 1)))
+                    }
+                shouldThrow<RetryMessageReadException> { service(consumer).hentRetryMeldinger(direction) }
+                consumer.wasClosed shouldBe true
+                consumer.commitCount shouldBe 0
+            }
+        }
+
+        listOf("", "opp", "OUT").forEach { direction ->
+            "reads the incoming topic when direction is invalid ('$direction')" {
+                val consumer = RetryTestConsumer(listOf(record(0, "incoming")))
+                val data = service(consumer).hentRetryMeldinger(direction)
+                data.retryMessages.map { it.requestId } shouldBe listOf("incoming")
+                data.warning shouldBe null
+                consumer.wasClosed shouldBe true
+                consumer.commitCount shouldBe 0
+            }
+        }
+
+        "uses a separate consumer for each queue when switching direction on the same service" {
+            val incoming = RetryTestConsumer(listOf(record(0, "shared-key")))
+            val outgoing =
+                RetryTestConsumer(
+                    listOf(
+                        record(0, "shared-key", TOPIC_OUT),
+                        record(1, "outgoing-only", TOPIC_OUT),
+                    ),
+                    topic = TOPIC_OUT,
+                )
+            val consumers = listOf(incoming, outgoing)
+            var createdConsumers = 0
+            val service =
+                RetryQueueKafkaReaderService(RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test")) {
+                    consumers[createdConsumers++]
+                }
+
+            val incomingData = service.hentRetryMeldinger("in")
+            val outgoingData = service.hentRetryMeldinger("out")
+
+            incomingData.retryMessages.map { it.requestId } shouldBe listOf("shared-key")
+            outgoingData.retryMessages.map { it.requestId } shouldBe listOf("outgoing-only", "shared-key")
+            incomingData.warning shouldBe null
+            outgoingData.warning shouldBe null
+            createdConsumers shouldBe 2
+            consumers.forEach {
+                it.wasClosed shouldBe true
+                it.commitCount shouldBe 0
+            }
         }
 
         "reads newest first and stops before the first repeated key" {
@@ -155,15 +244,6 @@ class RetryQueueKafkaReaderServiceSpek :
             consumer.wasClosed shouldBe true
         }
 
-        "rejects multiple partitions rather than returning a partial result" {
-            val consumer =
-                RetryTestConsumer(emptyList()).apply {
-                    updatePartitions(TOPIC_IN, listOf(partitionInfo(0), partitionInfo(1)))
-                }
-            shouldThrow<RetryMessageReadException> { service(consumer).hentRetryMeldinger() }
-            consumer.wasClosed shouldBe true
-        }
-
         "propagates Kafka failures and closes the consumer" {
             val consumer = RetryTestConsumer(listOf(record(0))).apply { pollFailure = TimeoutException("unavailable") }
             shouldThrow<TimeoutException> { service(consumer).hentRetryMeldinger() }
@@ -199,7 +279,6 @@ class RetryQueueKafkaReaderServiceSpek :
 
 private const val TOPIC_IN = "retry-test-in"
 private const val TOPIC_OUT = "retry-test-out"
-private val partition = TopicPartition(TOPIC_IN, 0)
 
 private fun service(
     consumer: RetryTestConsumer,
@@ -209,9 +288,10 @@ private fun service(
 private fun record(
     offset: Long,
     key: String? = "key-$offset",
+    topic: String = TOPIC_IN,
 ): ConsumerRecord<String, ByteArray> =
     ConsumerRecord(
-        TOPIC_IN,
+        topic,
         0,
         offset,
         123456789,
@@ -224,7 +304,10 @@ private fun record(
         Optional.empty(),
     )
 
-private fun partitionInfo(number: Int) = PartitionInfo(TOPIC_IN, number, null, emptyArray(), emptyArray())
+private fun partitionInfo(
+    topic: String,
+    number: Int,
+) = PartitionInfo(topic, number, null, emptyArray(), emptyArray())
 
 private class RetryTestConsumer(
     private val records: List<ConsumerRecord<String, ByteArray>>,
@@ -232,14 +315,16 @@ private class RetryTestConsumer(
     private val end: Long = (records.maxOfOrNull { it.offset() } ?: -1) + 1,
     private val pollSize: Int = 100,
     private var emptyPolls: Int = 0,
+    topic: String = TOPIC_IN,
 ) : MockConsumer<String, ByteArray>(OffsetResetStrategy.NONE) {
+    private val partition = TopicPartition(topic, 0)
     val seekOffsets = mutableListOf<Long>()
     var wasClosed = false
     var commitCount = 0
     var pollFailure: RuntimeException? = null
 
     init {
-        updatePartitions(TOPIC_IN, listOf(partitionInfo(0)))
+        updatePartitions(topic, listOf(partitionInfo(topic, 0)))
         updateBeginningOffsets(mapOf(partition to beginning))
         updateEndOffsets(mapOf(partition to end))
     }
