@@ -34,6 +34,7 @@ data class Database(
     val url: Url,
     val prefix: Prefix,
     val maximumPoolSize: PoolSize,
+    val sqlTimeout: Int,
 )
 
 data class BackendEndpoints(
