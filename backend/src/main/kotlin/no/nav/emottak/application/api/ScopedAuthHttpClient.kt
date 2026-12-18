@@ -30,7 +30,10 @@ private const val APP_NAME_EVENT_MANAGER = "emottak-event-manager"
 private const val APP_SCOPE_EVENT_MANAGER_PROPERTY = "EMOTTAK_EVENT_MANAGER_SCOPE"
 
 private const val APP_NAME_CPA_REPO = "cpa-repo"
-private const val APP_SCOPE_CPA_REPO_PROPERTY = "EMOTTAK_CPA_REPO_SCOPE"
+private const val APP_SCOPE_CPA_REPO_PROPERTY = "CPA_REPO_SCOPE"
+
+private const val APP_NAME_EBMS_ASYNC = "ebms-async"
+private const val APP_SCOPE_EBMS_ASYNC_PROPERTY = "EBMS_ASYNC_SCOPE"
 
 fun getEventManagerScope(): String =
     getEnvVar(
@@ -42,6 +45,12 @@ fun getCpaRepoScope(): String =
     getEnvVar(
         APP_SCOPE_CPA_REPO_PROPERTY,
         "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_NAME_CPA_REPO/.default",
+    )
+
+fun getEbmsAsyncScope(): String =
+    getEnvVar(
+        APP_SCOPE_EBMS_ASYNC_PROPERTY,
+        "api://${getEnvVar("NAIS_CLUSTER_NAME", "dev-fss")}.team-emottak.$APP_NAME_EBMS_ASYNC/.default",
     )
 
 private fun proxiedHttpClient() =

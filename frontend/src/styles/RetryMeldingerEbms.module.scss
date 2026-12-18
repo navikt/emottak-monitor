@@ -1,0 +1,81 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--navds-spacing-4);
+}
+
+.skipRetryButton {
+  cursor: pointer;
+  font-size: .875rem;
+  border: 2px outset var(--button-border-color);
+  border-radius: var(--navds-border-radius-medium);
+  padding: 3px 5px;
+}
+.skipRetryButton:active:not(:disabled) {
+  border-style: inset;
+}
+.skipRetryButton:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.buttonDiv {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  max-width: 32rem;
+  margin: 0.5em 0 0.5em auto;
+}
+
+.result {
+  margin-top: var(--navds-spacing-4);
+  align-content: flex-end;
+}
+
+.ekspanderbartPanel {
+  float: right;
+}
+
+.success {
+  color: var(--text-success);
+}
+
+.ok {
+  margin: 2px 5px;
+}
+
+.counts {
+  color: var(--text-primary);
+}
+
+.details {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.hiddenMessage {
+  margin-top: 3px;
+  padding: 3px;
+  border: 1px solid var(--theme-button-hover-bg);
+  width: max-content;
+}
+
+.idList {
+  margin: 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.checkbox {
+  border-color: var(--table-header-fg);
+  background-color: var(--theme-button-bg);
+}
+
+.checkbox:checked {
+  background-color: var(--theme-button-hover-bg);
+}

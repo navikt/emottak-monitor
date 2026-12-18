@@ -3,6 +3,7 @@
   --table-bg:         #fff;
   --text-primary:     var(--navds-semantic-color-text);
   --text-error:       red;
+  --text-success:     var(--navds-global-color-green-700);
   --table-hover-bg:   var(--navds-global-color-gray-200);
   --table-row-bg:     var(--navds-global-color-gray-100);
   --active-bg:        var(--navds-global-color-gray-50);
@@ -19,7 +20,9 @@
   --table-header-bg:  var(--navds-global-color-orange-200);
   --table-header-fg:  var(--navds-semantic-color-text);
   --theme-button-bg:  var(--navds-global-color-orange-100);
+  --theme-button-hover-bg:  var(--navds-global-color-orange-300);
   --kibana-button-bg:  var(--navds-global-color-orange-200);
+  --button-border-color: var(--navds-global-color-orange-200);
 }
 
 [data-scheme="dev"] {
@@ -27,5 +30,7 @@
   --table-header-bg:  var(--navds-global-color-blue-100);
   --table-header-fg:  var(--navds-semantic-color-text);
   --theme-button-bg:  var(--navds-global-color-blue-50);
+  --theme-button-hover-bg:  var(--navds-global-color-blue-100);
   --kibana-button-bg:  var(--navds-global-color-blue-200);
+  --button-border-color: var(--navds-global-color-blue-200);
 }

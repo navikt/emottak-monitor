@@ -16,6 +16,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
@@ -23,6 +25,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
+import io.ktor.http.contentType
 import io.ktor.http.fullPath
 import io.ktor.http.headersOf
 import io.ktor.serialization.jackson.jackson
@@ -42,6 +45,7 @@ import io.mockk.mockk
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import no.nav.emottak.application.api.LENIENT_JSON_PARSER
+import no.nav.emottak.application.api.ebmsAsyncUrl
 import no.nav.emottak.application.api.hentAbonnementListe
 import no.nav.emottak.application.api.hentCPAListe
 import no.nav.emottak.application.api.hentConversationStatusEbms
@@ -56,6 +60,7 @@ import no.nav.emottak.application.api.hentMeldingerEbms
 import no.nav.emottak.application.api.hentPartnerListe
 import no.nav.emottak.application.api.hentRetryMeldinger
 import no.nav.emottak.application.api.hentRollerServicesAction
+import no.nav.emottak.application.api.stoppRetryMeldinger
 import no.nav.emottak.application.setupAuth
 import no.nav.emottak.model.CpaListe
 import no.nav.emottak.model.MessageLogData
@@ -230,6 +235,12 @@ class MeldingerApiSpek :
                                         status = HttpStatusCode.OK,
                                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                                     )
+                                contains("/api/retry/incoming/skip") ->
+                                    respond(
+                                        status = HttpStatusCode.OK,
+                                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                        content = """{"invalidRequestIds":[],"alreadySkippingIds":[]}""",
+                                    )
                                 else ->
                                     respond(
                                         content = """{ "status":"bad_request" }""",
@@ -259,9 +270,17 @@ class MeldingerApiSpek :
                     }
                 }
 
-                it("Should return 401 Unauthorized (mockHttpClient)") {
+                it("Should return 401 Unauthorized (mockHttpClient GET)") {
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
                         with(client.get("/v1/hentmeldingerebms")) {
+                            this.status shouldBe HttpStatusCode.Unauthorized
+                        }
+                    }
+                }
+
+                it("Should return 401 Unauthorized (mockHttpClient POST)") {
+                    withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
+                        with(client.post("/v1/stoppretrymeldinger")) {
                             this.status shouldBe HttpStatusCode.Unauthorized
                         }
                     }
@@ -526,6 +545,17 @@ class MeldingerApiSpek :
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
                         coEvery { mockKafkaService.hentRetryMeldinger() } returns RetryMessageData(emptyList())
                         val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        response.status shouldBe HttpStatusCode.OK
+                    }
+                }
+
+                it("Should return 200 OK (stoppretrymeldinger)") {
+                    withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
+                        val response =
+                            client.postWithAuth(
+                                "/v1/stoppretrymeldinger",
+                                payload = """["80433e19-c747-41cb-a597-044ff1fc3662"]""",
+                            )
                         response.status shouldBe HttpStatusCode.OK
                     }
                 }
@@ -925,6 +955,130 @@ class MeldingerApiSpek :
                     }
                 }
             }
+
+            describe("Stop retry messages tests") {
+
+                it("should posts requestIDs as JSON and preserves partial success response") {
+                    val requestIds = listOf("80433e19-c747-41cb-a597-044ff1fc3662", "invalid-id")
+                    val responseBody =
+                        """{"invalidRequestIds":["invalid-id"],"alreadySkippingIds":["80433e19-c747-41cb-a597-044ff1fc3662"]}"""
+                    var requests = 0
+                    HttpClient(
+                        MockEngine { request ->
+                            requests++
+                            request.method shouldBe HttpMethod.Post
+                            request.url.toString() shouldBe "$ebmsAsyncUrl/api/retry/incoming/skip"
+                            request.body.contentType?.withoutParameters() shouldBe ContentType.Application.Json
+                            val body = request.body.shouldBeInstanceOf<TextContent>().text
+                            Json.decodeFromString<List<String>>(body) shouldBe requestIds
+                            respond(
+                                responseBody,
+                                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                            )
+                        },
+                    ) {
+                        install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                    }.use { upstream ->
+                        withTestApplicationForApi(messageQueryService, upstream, mockKafkaService) {
+                            val response = client.postWithAuth("/v1/stoppretrymeldinger", payload = Json.encodeToString(requestIds))
+
+                            response.status shouldBe HttpStatusCode.OK
+                            response.contentType()?.withoutParameters() shouldBe ContentType.Application.Json
+                            response.bodyAsText() shouldBe responseBody
+                            requests shouldBe 1
+                        }
+                    }
+                }
+
+                it("should reject empty or malformed requests without calling ebms-async") {
+                    HttpClient(MockEngine { error("Invalid input must not call ebms-async") }).use { upstream ->
+                        withTestApplicationForApi(messageQueryService, upstream, mockKafkaService) {
+                            for (body in listOf("", "[]", "null", "{}", """{"requestIds":["id"]}""", "[123]", "[null]", "[\"id\"")) {
+                                val response = client.postWithAuth("/v1/stoppretrymeldinger", payload = body)
+                                response.status shouldBe HttpStatusCode.BadRequest
+                            }
+                        }
+                    }
+                }
+
+                it("should preserve upstream error statuses and body") {
+                    val statuses =
+                        listOf(
+                            HttpStatusCode.BadRequest,
+                            HttpStatusCode.Unauthorized,
+                            HttpStatusCode.Forbidden,
+                            HttpStatusCode.ServiceUnavailable,
+                            HttpStatusCode.InternalServerError,
+                        )
+                    var requests = 0
+                    HttpClient(
+                        MockEngine {
+                            val status = statuses[requests++]
+                            respond(
+                                "Upstream error ${status.value}",
+                                status = status,
+                                headers = headersOf(HttpHeaders.ContentType, ContentType.Text.Plain.toString()),
+                            )
+                        },
+                    ) {
+                        expectSuccess = true
+                        install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                    }.use { upstream ->
+                        withTestApplicationForApi(messageQueryService, upstream, mockKafkaService) {
+                            for (status in statuses) {
+                                val response =
+                                    client.postWithAuth(
+                                        "/v1/stoppretrymeldinger",
+                                        payload = """["80433e19-c747-41cb-a597-044ff1fc3662"]""",
+                                    )
+
+                                response.status shouldBe status
+                                response.bodyAsText() shouldBe "Upstream error ${status.value}"
+                            }
+                            requests shouldBe statuses.size
+                        }
+                    }
+                }
+
+                it("should return gateway errors without retrying or exposing exception details") {
+                    val failures =
+                        listOf(
+                            Triple(
+                                HttpRequestTimeoutException("Secret URL", 123),
+                                HttpStatusCode.GatewayTimeout,
+                                "Tidsavbrudd ved kall mot ebms-async.",
+                            ),
+                            Triple(
+                                IOException("Secret connection details"),
+                                HttpStatusCode.BadGateway,
+                                "Kunne ikke kontakte ebms-async for å stoppe rekjøring.",
+                            ),
+                        )
+                    for ((failure, status, responseBody) in failures) {
+                        var requests = 0
+                        HttpClient(
+                            MockEngine {
+                                requests++
+                                throw failure
+                            },
+                        ) {
+                            install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                        }.use { upstream ->
+                            withTestApplicationForApi(messageQueryService, upstream, mockKafkaService) {
+                                val response =
+                                    client.postWithAuth(
+                                        "/v1/stoppretrymeldinger",
+                                        payload = """["80433e19-c747-41cb-a597-044ff1fc3662"]""",
+                                    )
+
+                                response.status shouldBe status
+                                response.bodyAsText() shouldBe responseBody
+                                requests shouldBe 1
+                            }
+                        }
+                    }
+                }
+            }
         },
     )
 
@@ -963,6 +1117,7 @@ private fun <T> withTestApplicationForApi(
                     hentAbonnementListe(messageQueryService)
                     hentConversationStatusEbms(mockHttpClient)
                     hentRetryMeldinger(mockKafkaService, mockHttpClient)
+                    stoppRetryMeldinger(mockHttpClient)
                 }
             }
         }
@@ -977,4 +1132,18 @@ suspend fun HttpClient.getWithAuth(
 ): io.ktor.client.statement.HttpResponse =
     this.get(url) {
         header(HttpHeaders.Authorization, "Bearer ${generateJWT(consumerClientId, audience)}")
+    }
+
+suspend fun HttpClient.postWithAuth(
+    url: String,
+    consumerClientId: String = "frontend",
+    audience: String = "clientId",
+    payload: String? = null,
+): io.ktor.client.statement.HttpResponse =
+    this.post(url) {
+        header(HttpHeaders.Authorization, "Bearer ${generateJWT(consumerClientId, audience)}")
+        if (payload != null) {
+            setBody(payload)
+        }
+        contentType(ContentType.Application.Json)
     }

@@ -42,6 +42,7 @@ import no.nav.emottak.application.api.hentPartnerListe
 import no.nav.emottak.application.api.hentRetryMeldinger
 import no.nav.emottak.application.api.hentRollerServicesAction
 import no.nav.emottak.application.api.registerNaisApi
+import no.nav.emottak.application.api.stoppRetryMeldinger
 import no.nav.emottak.configuration.Config
 import no.nav.emottak.services.MessageQueryService
 import no.nav.emottak.services.RetryQueueKafkaReaderService
@@ -56,9 +57,19 @@ fun createApplicationEngine(
     meldingService: MessageQueryService,
     eventManagerHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
+    ebmsAsyncHttpClient: HttpClient,
 ): EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration> =
     embeddedServer(Netty, config.application.port.value) {
-        serverSetup(config, jwkProvider, issuer, applicationState, meldingService, eventManagerHttpClient, cpaRepoHttpClient)
+        serverSetup(
+            config,
+            jwkProvider,
+            issuer,
+            applicationState,
+            meldingService,
+            eventManagerHttpClient,
+            cpaRepoHttpClient,
+            ebmsAsyncHttpClient,
+        )
     }
 
 @InternalAPI
@@ -70,6 +81,7 @@ private fun Application.serverSetup(
     meldingService: MessageQueryService,
     eventManagerHttpClient: HttpClient,
     cpaRepoHttpClient: HttpClient,
+    ebmsAsyncHttpClient: HttpClient,
 ) {
     val retryQueueKafkaReaderService = RetryQueueKafkaReaderService(config.retryConsumer, config.kafka)
     setupAuth(config.application.emottakMonitorClientId.value, jwkProvider, issuer)
@@ -125,6 +137,7 @@ private fun Application.serverSetup(
                 hentAbonnementListe(meldingService)
                 hentConversationStatusEbms(eventManagerHttpClient)
                 hentRetryMeldinger(retryQueueKafkaReaderService, eventManagerHttpClient)
+                stoppRetryMeldinger(ebmsAsyncHttpClient)
             }
         }
     }
