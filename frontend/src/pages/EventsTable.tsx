@@ -7,6 +7,7 @@ import { Link, useLocation } from "react-router-dom";
 import Filter from "../components/Filter";
 import Pageinformation from "../components/Pageinformation";
 import RowWithContent from "../components/RowWithContent";
+import StatusIcon from "../components/StatusIcon";
 import useDebounce from "../hooks/useDebounce";
 import useFetch from "../hooks/useFetch";
 import useFilter from "../hooks/useFilter";
@@ -14,9 +15,6 @@ import useTableSorting from "../hooks/useTableSorting";
 import { initialFromDate, initialToDate, initialTime } from "../util";
 import tableStyles from "../styles/Table.module.scss";
 import Ekspanderbartpanel from "nav-frontend-ekspanderbartpanel";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
 
 type RelatedMessage = {
   action: string;
@@ -269,15 +267,7 @@ const EventsTable = () => {
                   return (
                       <Table.Row key={rowKey} className={ clsx({[tableStyles.coloredRow]: rowIndex % 2}, tableStyles.cellTextAtTop) } >
                         <Table.DataCell>
-                          {
-                            (event.statuslevel === "ok") ? (
-                                <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
-                            ) : (event.statuslevel === "info") ? (
-                                <img src={info} alt="info" title="Meldingen er under behandling" />
-                            ) : (event.statuslevel === "error") ? (
-                                <img src={err} alt="error" title="Meldingen feilet under behandling" />
-                            ) : ""
-                          }
+                          <StatusIcon statuslevel={event.statuslevel} />
                         </Table.DataCell>
                         <Table.DataCell className="tabell__td--sortert">
                           {event.hendelsedato.substring(0, 23)}
@@ -317,17 +307,7 @@ const EventsTable = () => {
                                 <tbody>
                                 {relatedMessages.map((msg, msgIndex) => (
                                     <tr key={`${msg.mottakid}-${msg.datomottat}-${msgIndex}`}>
-                                      <td>
-                                        {
-                                          (msg.status === "ok") ? (
-                                              <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
-                                          ) : (msg.status === "info") ? (
-                                              <img src={info} alt="info" title="Meldingen er under behandling" />
-                                          ) : (msg.status === "error") ? (
-                                              <img src={err} alt="error" title="Meldingen feilet under behandling" />
-                                          ) : ""
-                                        }
-                                      </td>
+                                      <td><StatusIcon statuslevel={msg.status} /></td>
                                       <td>
                                         <Link
                                             to={`/logg/${msg.mottakid}`}

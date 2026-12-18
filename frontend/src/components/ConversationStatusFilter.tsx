@@ -32,10 +32,10 @@ export default function ConversationStatusFilterForm({ onSearch, currentParams, 
     // Text- and dropdown-inputs:
     const [cpaId, setCpaId] = useState(currentParams.cpaIdPattern);
     const [service, setService] = useState(currentParams.service);
-    const [action, seAction] = useState(currentParams.action);
+    const [action, setAction] = useState(currentParams.action);
     const onCpaIdChange     = (value: string) => { setCpaId(value); };
     const onServiceChange   = (value: string) => { setService(value); };
-    const onActionChange   = (value: string) => { seAction(value); };
+    const onActionChange   = (value: string) => { setAction(value); };
 
     // Date and time-inputs:
     const [showFromField, setShowFromField] = useState(false);

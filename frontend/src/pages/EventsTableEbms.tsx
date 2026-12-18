@@ -13,9 +13,7 @@ import {initialFromDate, initialToDate, initialTime, formatDatetime} from "../ut
 import tableStyles from "../styles/Table.module.scss";
 import Ekspanderbartpanel from "nav-frontend-ekspanderbartpanel";
 import PrepopulatedFilter from "../components/PrepopulatedFilter";
-import ok from "../images/ok.gif";
-import info from "../images/info.gif";
-import err from "../images/error.gif";
+import StatusIcon from "../components/StatusIcon";
 
 type EventDto = {
   action: string;
@@ -199,15 +197,7 @@ const EventsTable = () => {
                   className={clsx({ [tableStyles.coloredRow]: index % 2 })}
                 >
                   <Table.DataCell>
-                    {
-                      (event.status === "Ferdigbehandlet") ? (
-                          <img src={ok} alt="ok" title="Meldingen er ferdigbehandlet" />
-                      ) : (event.status === "Informasjon") ? (
-                          <img src={info} alt="info" title="Meldingen er under behandling" />
-                      ) : (event.status === "Feil") ? (
-                          <img src={err} alt="error" title="Meldingen feilet under behandling" />
-                      ) : ""
-                    }
+                    <StatusIcon statuslevel={event.status} />
                   </Table.DataCell>
                   <Table.DataCell>{formatDatetime(event.eventDate)}</Table.DataCell>
                   <Table.DataCell>

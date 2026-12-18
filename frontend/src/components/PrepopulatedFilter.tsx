@@ -193,7 +193,7 @@ const PrepopulatedFilter = <T, K extends keyof T>({
             // { value: "created", label: "Opprettet" },
             { value: "Meldingen er under behandling", label: "ℹ️ Informasjon" },
             // { value: "manual", label: "Manuell behandling" },
-            // { value: "warning", label: "Advarsel" },
+            { value: "Advarsel under behandling av meldingen", label: "⚠️ Advarsel" },
             { value: "Meldingen feilet under behandling", label: "❌ Feil" },
             // { value: "fatal", label: "Fatal feil" },
             { value: "Meldingen er ferdigbehandlet", label: "✅ Ferdigbehandlet" },

@@ -105,7 +105,7 @@ if (process.env.NODE_ENV === 'development') {
                     "avsender": "NAVmottak",
                     "cpaid": "nav:105732",
                     "antall": 7,
-                    "status": "error"
+                    "status": "warning"
                 },
                 {
                     "datomottat": "2026-06-17 13:52:46.113456",
@@ -340,7 +340,7 @@ if (process.env.NODE_ENV === 'development') {
                     "senderName":"Nav Mottak",
                     "cpaId":"nav:85298",
                     "count":64,
-                    "status":"Meldingen feilet under behandling"
+                    "status":"Advarsel under behandling av meldingen"
                 }, {
                     "receivedDate":"2026-06-17T13:35:32.428185+02:00[Europe/Oslo]",
                     "readableIdList":"IN.2606171336.orkl.8aa6db,OUT.2606171337.NAVM.58df2a,OUT.2606171338.NAVM.dd3344",
@@ -402,7 +402,7 @@ if (process.env.NODE_ENV === 'development') {
                     "action": "EgenandelForesporsel",
                     "referanse": "1",
                     "avsender": "HEIANE LEGESENTER AS,  ( 915118305 )",
-                    "statuslevel": "info"
+                    "statuslevel": "warning"
                 },
                 {
                     "hendelsedato": "2026-06-17 13:43:59.975155",
@@ -566,7 +566,7 @@ if (process.env.NODE_ENV === 'development') {
                 "eventData": "{}",
                 "requestId": "c4c25b2e-3341-40ab-8bc1-b06269530092",
                 "readableId": "OUT.2606171341.NAVM.530092",
-                "status": "Informasjon",
+                "status": "Advarsel",
                 "role": "Ytelsesutbetaler",
                 "service": "Inntektsforesporsel",
                 "action": "InntektInformasjon",
@@ -1343,11 +1343,76 @@ if (process.env.NODE_ENV === 'development') {
 
         return [200, payload];
     });
+
+    // Mocke kall til v1/hentretrymeldinger:
+    mock.onGet(/\/v1\/hentretrymeldinger/).reply((config) => {
+        console.log("Mocker hentretrymeldinger:", config.url);
+        let retryMeldinger = [
+            {
+                "requestId": "931c5b8f-7781-4d18-b924-345fb86ecd52",
+                "timestamp": "1794614601355",
+                "senderAddress": "min@epost.no",
+                "retryCount": "30",
+                "retryReason": "Sertifikat revokert: serienummer <11832151761538980150229132> revokert med reason <CERTIFICATE_HOLD> at <Thu Aug 27 08:41:20 GMT 2026>",
+                "retryableAfter": "2026-11-16T18:30:42.90712+02:00[Europe/Oslo]",
+                "message": {
+                    "datoMottatt": "2026-11-17T18:30:42.90712+02:00[Europe/Oslo]",
+                    "mottakId": "IN.2606171330.rakk.b927d7",
+                    "requestId": "931c5b8f-7781-4d18-b924-345fb86ecd52",
+                    "messageId": "b4617abb-40cf-4210-9039-16c5d78a1c84",
+                    "role": "Fordringshaver",
+                    "service": "Inntektsforesporsel",
+                    "action": "Foresporsel",
+                    "refparam": "En referanse",
+                    "avsenderparam": "min@epost.no",
+                    "cpaId": "nav:qass:38576",
+                    "status": null,
+                    "conversationId": "nye-emottak-id-conversation",
+                }
+            }, {
+                "requestId": "a79bf82a-a197-497b-baf4-241e14a8aeee",
+                "timestamp": "1794624601355",
+                "senderAddress": "din@epost.no",
+                "retryCount": "2",
+                "retryReason": "Role Fordringshaver matcher ikke service Inntektsforesporsel for party SKIEN KOMMUNE, pleie og omsorg",
+                "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
+                "message": {
+                    "datoMottatt": "2026-11-17T15:30:42.90712+02:00[Europe/Oslo]",
+                    "mottakId": "OUT.2606171330.NAVM.b927d7",
+                    "requestId": "a79bf82a-a197-497b-baf4-241e14a8aeee",
+                    "messageId": "2a8b3ab2-ef26-48cb-8924-f02a2a87b15d",
+                    "role": "Ytelsesutbetaler",
+                    "service": "urn:oasis:names:tc:ebxml-msg:service",
+                    "action": "Acknowledgment",
+                    "refparam": null,
+                    "avsenderparam": "din@epost.no",
+                    "cpaId": "nav:qass:38576",
+                    "status": null,
+                    "conversationId": "nye-emottak-id-conversation",
+                }
+            }, {
+                "requestId": "7fa4d766-24bb-4f9e-af02-97126676b944",
+                "timestamp": "1794634601355",
+                "senderAddress": "skien@kommune.no",
+                "retryCount": "7",
+                "retryReason": "Role Fordringshaver matcher ikke service Inntektsforesporsel for party SKIEN KOMMUNE, pleie og omsorg",
+                "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
+                "message": null
+            }
+        ];
+        const payload = {
+            retryMessages: retryMeldinger,
+            warning: "Dette er en warning!\nEn ny linje.",
+        };
+
+        return [200, payload];
+    });
 }
 
 function getStatusCode(status: string): string {
     switch (status) {
         case "Meldingen er under behandling": return "Informasjon";
+        case "Advarsel under behandling av meldingen": return "Advarsel";
         case "Meldingen feilet under behandling": return "Feil";
         case "Meldingen er ferdigbehandlet": return "Ferdigbehandlet";
         default: return "";
