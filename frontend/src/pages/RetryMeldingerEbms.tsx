@@ -385,16 +385,20 @@ const RetryMeldingerEbms = () => {
                     <Table.DataCell>{message.service}</Table.DataCell>
                     <Table.DataCell>{message.action}</Table.DataCell>
                     <Table.DataCell>
-                      <Link
+                      {message.cpaId && (
+                        <Link
                           to={`/cpa/${message.cpaId}`}
                           state={{backgroundLocation: location}}
-                      >{message.cpaId}</Link>
+                        >{message.cpaId}</Link>
+                      )}
                     </Table.DataCell>
                     <Table.DataCell>
-                      <Link
+                      {message.mottakId && (
+                        <Link
                           to={`/conversation/${message.conversationId}/readableId/${message.mottakId}`}
                           state={{backgroundLocation: location}}
-                      >Tilhørende meldinger</Link>
+                        >Tilhørende meldinger</Link>
+                      )}
                     </Table.DataCell>
                     <Table.DataCell>
                       <CustomCheckbox
