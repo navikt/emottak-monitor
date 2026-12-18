@@ -69,7 +69,7 @@ spec:
           cluster: prod-fss
         - application: ebms-async
           namespace: team-emottak
-          cluster: dev-fss
+          cluster: prod-fss
   envFrom:
     - configmap: emottak-monitor
   env:
