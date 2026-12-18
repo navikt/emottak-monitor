@@ -391,10 +391,12 @@ const RetryMeldingerEbms = () => {
                       >{message.cpaId}</Link>
                     </Table.DataCell>
                     <Table.DataCell>
-                      <Link
+                      {message.mottakId && (
+                        <Link
                           to={`/conversation/${message.conversationId}/readableId/${message.mottakId}`}
                           state={{backgroundLocation: location}}
-                      >Tilhørende meldinger</Link>
+                        >Tilhørende meldinger</Link>
+                      )}
                     </Table.DataCell>
                     <Table.DataCell>
                       <CustomCheckbox

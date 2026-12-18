@@ -1354,9 +1354,9 @@ if (process.env.NODE_ENV === 'development') {
                 "senderAddress": "min@epost.no",
                 "retryCount": "30",
                 "retryReason": "Sertifikat revokert: serienummer <11832151761538980150229132> revokert med reason <CERTIFICATE_HOLD> at <Thu Aug 27 08:41:20 GMT 2026>",
-                "retryableAfter": "2026-11-16T18:30:42.90712+02:00[Europe/Oslo]",
+                "retryableAfter": "2026-12-16T18:30:42.90712+02:00[Europe/Oslo]",
                 "message": {
-                    "datoMottatt": "2026-11-17T18:30:42.90712+02:00[Europe/Oslo]",
+                    "datoMottatt": "2026-12-17T18:30:42.90712+02:00[Europe/Oslo]",
                     "mottakId": "IN.2606171330.rakk.b927d7",
                     "requestId": "931c5b8f-7781-4d18-b924-345fb86ecd52",
                     "messageId": "b4617abb-40cf-4210-9039-16c5d78a1c84",
@@ -1375,9 +1375,9 @@ if (process.env.NODE_ENV === 'development') {
                 "senderAddress": "din@epost.no",
                 "retryCount": "2",
                 "retryReason": "Role Fordringshaver matcher ikke service Inntektsforesporsel for party SKIEN KOMMUNE, pleie og omsorg",
-                "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
+                "retryableAfter": "2026-12-17T17:30:42.000+02:00[Europe/Oslo]",
                 "message": {
-                    "datoMottatt": "2026-11-17T15:30:42.90712+02:00[Europe/Oslo]",
+                    "datoMottatt": "2026-12-17T15:30:42.90712+02:00[Europe/Oslo]",
                     "mottakId": "OUT.2606171330.NAVM.b927d7",
                     "requestId": "a79bf82a-a197-497b-baf4-241e14a8aeee",
                     "messageId": "2a8b3ab2-ef26-48cb-8924-f02a2a87b15d",
@@ -1396,7 +1396,7 @@ if (process.env.NODE_ENV === 'development') {
                 "senderAddress": "skien@kommune.no",
                 "retryCount": "7",
                 "retryReason": "Role Fordringshaver matcher ikke service Inntektsforesporsel for party SKIEN KOMMUNE, pleie og omsorg",
-                "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
+                "retryableAfter": "2026-12-17T17:30:42.000+02:00[Europe/Oslo]",
                 "message": null
             }
         ];
