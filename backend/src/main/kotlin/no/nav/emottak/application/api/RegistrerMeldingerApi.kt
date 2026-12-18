@@ -440,9 +440,10 @@ fun Route.hentRetryMeldinger(
     httpClient: HttpClient,
 ): Route =
     get("/hentretrymeldinger") {
+        val retning = getQueryParameter("retning")
         try {
-            log.info("Henter meldinger fra Kafka retry-kø...")
-            val retryQueueMessages = service.hentRetryMeldinger()
+            log.info("Henter meldinger fra Kafka retry-kø (retning: $retning)...")
+            val retryQueueMessages = service.hentRetryMeldinger(retning)
             log.info("Leste {} retry-meldinger; {}", retryQueueMessages.retryMessages.size, retryQueueMessages.warning ?: "")
             log.debug("ID'er: {}", retryQueueMessages.retryMessages.map { it.requestId })
             if (retryQueueMessages.retryMessages.isEmpty()) {

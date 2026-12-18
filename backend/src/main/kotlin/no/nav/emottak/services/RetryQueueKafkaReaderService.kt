@@ -41,7 +41,7 @@ class RetryQueueKafkaReaderService(
         },
     )
 
-    suspend fun hentRetryMeldinger(): RetryMessageData =
+    suspend fun hentRetryMeldinger(retning: String = "in"): RetryMessageData =
         withContext(Dispatchers.IO) {
             if (!consumerSettings.active) throw RetryConsumerDisabledException()
             val context = currentCoroutineContext()
@@ -55,12 +55,13 @@ class RetryQueueKafkaReaderService(
             }
 
             val consumer = consumerFactory()
+            val topic = if (retning == "out") consumerSettings.retryTopicOut else consumerSettings.retryTopicIn
             try {
-                val partitions = consumer.partitionsFor(consumerSettings.retryTopic, remaining())
+                val partitions = consumer.partitionsFor(topic, remaining())
                 if (partitions.size != 1) {
                     throw RetryMessageReadException("Retry topic must have exactly one partition")
                 }
-                val partition = TopicPartition(consumerSettings.retryTopic, partitions.single().partition())
+                val partition = TopicPartition(topic, partitions.single().partition())
                 consumer.assign(listOf(partition))
                 val beginning = consumer.beginningOffsets(listOf(partition), remaining()).getValue(partition)
                 // Freeze the upper bound so arrivals during this request are excluded.
