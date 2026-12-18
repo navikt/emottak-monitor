@@ -158,7 +158,7 @@ class RetryQueueKafkaReaderServiceSpek :
         "rejects multiple partitions rather than returning a partial result" {
             val consumer =
                 RetryTestConsumer(emptyList()).apply {
-                    updatePartitions(TOPIC, listOf(partitionInfo(0), partitionInfo(1)))
+                    updatePartitions(TOPIC_IN, listOf(partitionInfo(0), partitionInfo(1)))
                 }
             shouldThrow<RetryMessageReadException> { service(consumer).hentRetryMeldinger() }
             consumer.wasClosed shouldBe true
@@ -178,37 +178,40 @@ class RetryQueueKafkaReaderServiceSpek :
 
         "times out instead of returning partial data when polling makes no progress" {
             val consumer = RetryTestConsumer(listOf(record(0)), emptyPolls = Int.MAX_VALUE)
-            val service = RetryQueueKafkaReaderService(RetryConsumer(true, TOPIC, "test", readTimeoutSeconds = 1)) { consumer }
+            val service =
+                RetryQueueKafkaReaderService(RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test", readTimeoutSeconds = 1)) { consumer }
             shouldThrow<RetryReadTimeoutException> { service.hentRetryMeldinger() }
             consumer.wasClosed shouldBe true
         }
 
         "does not create a consumer when disabled" {
-            val service = RetryQueueKafkaReaderService(RetryConsumer(false, TOPIC, "test")) { error("Must not create a consumer") }
+            val service =
+                RetryQueueKafkaReaderService(RetryConsumer(false, TOPIC_IN, TOPIC_OUT, "test")) { error("Must not create a consumer") }
             shouldThrow<RetryConsumerDisabledException> { service.hentRetryMeldinger() }
         }
 
         "validates configuration bounds" {
-            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC, "test", maxMessages = 0) }
-            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC, "test", readTimeoutSeconds = 0) }
-            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC, "test", readTimeoutSeconds = 301) }
+            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test", maxMessages = 0) }
+            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test", readTimeoutSeconds = 0) }
+            shouldThrow<IllegalArgumentException> { RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test", readTimeoutSeconds = 301) }
         }
     })
 
-private const val TOPIC = "retry-test"
-private val partition = TopicPartition(TOPIC, 0)
+private const val TOPIC_IN = "retry-test-in"
+private const val TOPIC_OUT = "retry-test-out"
+private val partition = TopicPartition(TOPIC_IN, 0)
 
 private fun service(
     consumer: RetryTestConsumer,
     maxMessages: Int = 1000,
-) = RetryQueueKafkaReaderService(RetryConsumer(true, TOPIC, "test", maxMessages)) { consumer }
+) = RetryQueueKafkaReaderService(RetryConsumer(true, TOPIC_IN, TOPIC_OUT, "test", maxMessages)) { consumer }
 
 private fun record(
     offset: Long,
     key: String? = "key-$offset",
 ): ConsumerRecord<String, ByteArray> =
     ConsumerRecord(
-        TOPIC,
+        TOPIC_IN,
         0,
         offset,
         123456789,
@@ -221,7 +224,7 @@ private fun record(
         Optional.empty(),
     )
 
-private fun partitionInfo(number: Int) = PartitionInfo(TOPIC, number, null, emptyArray(), emptyArray())
+private fun partitionInfo(number: Int) = PartitionInfo(TOPIC_IN, number, null, emptyArray(), emptyArray())
 
 private class RetryTestConsumer(
     private val records: List<ConsumerRecord<String, ByteArray>>,
@@ -236,7 +239,7 @@ private class RetryTestConsumer(
     var pollFailure: RuntimeException? = null
 
     init {
-        updatePartitions(TOPIC, listOf(partitionInfo(0)))
+        updatePartitions(TOPIC_IN, listOf(partitionInfo(0)))
         updateBeginningOffsets(mapOf(partition to beginning))
         updateEndOffsets(mapOf(partition to end))
     }

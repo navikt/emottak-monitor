@@ -18,6 +18,7 @@ type FilterProps<T, K extends keyof T> = {
   onToTimeBlur?: () => void;
   onFilterChange: (key: K, value: T[K]) => void;
   filterKeys?: K[];
+  onDirectionChange?: (value: string) => void;
 };
 
 const Filter = <T, K extends keyof T>({
@@ -34,6 +35,7 @@ const Filter = <T, K extends keyof T>({
   onFromTimeBlur,
   onToTimeBlur,
   filterKeys = ["role", "service", "action", "status"] as K[],
+  onDirectionChange,
 }: FilterProps<T, K>) => {
   const uniqueFilters = filterKeys.reduce((prevVal, filterKey) => {
     return {
@@ -188,6 +190,18 @@ const Filter = <T, K extends keyof T>({
             onFilterChange("hendelsedeskr" as K, value as unknown as T[K])
           }
         />
+      )}
+      {onDirectionChange && (
+          <SelectFilter
+              gridArea="retning"
+              label="Retning"
+              defaultValue="in"
+              options={[
+                { value: "in", label: "Inngående" },
+                { value: "out", label: "Utgående" },
+              ]}
+              onChange={onDirectionChange}
+          />
       )}
     </div>
   );

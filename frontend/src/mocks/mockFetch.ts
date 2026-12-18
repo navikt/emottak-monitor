@@ -1347,6 +1347,8 @@ if (process.env.NODE_ENV === 'development') {
     // Mocke kall til v1/hentretrymeldinger:
     mock.onGet(/\/v1\/hentretrymeldinger/).reply((config) => {
         console.log("Mocker hentretrymeldinger:", config.url);
+        const url = new URL(config.url ?? '', window.location.origin);
+        const retning = url.searchParams.get('retning') ?? 'in';
         let retryMeldinger = [
             {
                 "requestId": "931c5b8f-7781-4d18-b924-345fb86ecd52",
@@ -1378,7 +1380,7 @@ if (process.env.NODE_ENV === 'development') {
                 "retryableAfter": "2026-11-17T17:30:42.000+02:00[Europe/Oslo]",
                 "message": {
                     "datoMottatt": "2026-11-17T15:30:42.90712+02:00[Europe/Oslo]",
-                    "mottakId": "OUT.2606171330.NAVM.b927d7",
+                    "mottakId": "IN.2606171330.skie.b927d7",
                     "requestId": "a79bf82a-a197-497b-baf4-241e14a8aeee",
                     "messageId": "2a8b3ab2-ef26-48cb-8924-f02a2a87b15d",
                     "role": "Ytelsesutbetaler",
@@ -1400,9 +1402,14 @@ if (process.env.NODE_ENV === 'development') {
                 "message": null
             }
         ];
+        let warning = "Dette er en warning!\nEn ny linje.";
+        if (retning == "out") {
+            retryMeldinger = [];
+            warning = "";
+        }
         const payload = {
             retryMessages: retryMeldinger,
-            warning: "Dette er en warning!\nEn ny linje.",
+            warning: warning,
         };
 
         return [200, payload];

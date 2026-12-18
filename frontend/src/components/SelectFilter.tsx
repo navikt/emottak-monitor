@@ -7,7 +7,8 @@ export type SelectFilterOption = string | { value: string; label: string };
 type SelectFilterProps = {
   gridArea: string;
   label: string;
-  placeholder: string;
+  placeholder?: string;
+  defaultValue?: string;
   options: SelectFilterOption[];
   onChange: (value: string) => void;
 };
@@ -16,6 +17,7 @@ const SelectFilter = ({
   gridArea,
   label,
   placeholder,
+  defaultValue,
   options,
   onChange,
 }: SelectFilterProps) => (
@@ -24,9 +26,10 @@ const SelectFilter = ({
     style={{ gridArea, marginTop: "0.5rem" }}
     label={label}
     size="small"
+    defaultValue={defaultValue}
     onChange={(event) => onChange(event.currentTarget.value)}
   >
-    <option value="">{placeholder}</option>
+    {placeholder !== undefined && <option value="">{placeholder}</option>}
     {options.map((option) => {
       const { value, label: optionLabel } =
         typeof option === "string" ? { value: option, label: option } : option;

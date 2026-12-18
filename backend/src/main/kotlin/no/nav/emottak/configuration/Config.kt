@@ -44,7 +44,8 @@ data class BackendEndpoints(
 
 data class RetryConsumer(
     val active: Boolean,
-    val retryTopic: String,
+    val retryTopicIn: String,
+    val retryTopicOut: String,
     val consumerGroupId: String,
     val maxMessages: Int = 1000,
     val readTimeoutSeconds: Long = 30,

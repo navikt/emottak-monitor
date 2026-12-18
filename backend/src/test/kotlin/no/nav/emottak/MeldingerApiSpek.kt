@@ -42,6 +42,7 @@ import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import no.nav.emottak.application.api.LENIENT_JSON_PARSER
@@ -288,9 +289,9 @@ class MeldingerApiSpek :
 
                 it("Should return 401 Unauthorized (mockKafkaService)") {
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        with(client.get("/v1/hentretrymeldinger")) {
+                        with(client.get("/v1/hentretrymeldinger?retning=in")) {
                             this.status shouldBe HttpStatusCode.Unauthorized
-                            coVerify(exactly = 0) { mockKafkaService.hentRetryMeldinger() }
+                            coVerify(exactly = 0) { mockKafkaService.hentRetryMeldinger(any()) }
                         }
                     }
                 }
@@ -543,8 +544,8 @@ class MeldingerApiSpek :
 
                 it("Should return 200 OK (hentretrymeldinger)") {
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns RetryMessageData(emptyList())
-                        val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns RetryMessageData(emptyList())
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=out")
                         response.status shouldBe HttpStatusCode.OK
                     }
                 }
@@ -771,9 +772,9 @@ class MeldingerApiSpek :
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
                         val data = getRetryMessages().copy(warning = "There are more messages.")
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns data
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
-                        val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
 
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
@@ -793,9 +794,9 @@ class MeldingerApiSpek :
                             TimeoutException("Broker details must not be exposed") to HttpStatusCode.ServiceUnavailable,
                         )
                     for ((failure, status) in failures) {
-                        coEvery { mockKafkaService.hentRetryMeldinger() } throws failure
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } throws failure
                         withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                            val response = client.getWithAuth("/v1/hentretrymeldinger")
+                            val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
                             response.status shouldBe status
                             response.bodyAsText().contains("Broker details") shouldBe false
                             if (failure is RetryMessageReadException) {
@@ -815,13 +816,13 @@ class MeldingerApiSpek :
                         )
                     val data = getRetryMessages()
                     for ((failure, failureMessage) in failures) {
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns data
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
                         val mockHttpClient =
                             HttpClient(MockEngine { throw failure }) {
                                 install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                             }
                         withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                            val response = client.getWithAuth("/v1/hentretrymeldinger")
+                            val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
                             response.status shouldBe HttpStatusCode.OK
                             val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
                             retryMessageData shouldNotBe null
@@ -835,9 +836,9 @@ class MeldingerApiSpek :
                 it("should merge kafka and REST data, and have no warnings") {
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
                         val data = getRetryMessages()
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns data
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
-                        val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
 
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
@@ -866,11 +867,11 @@ class MeldingerApiSpek :
                             install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns getRetryMessages()
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns getRetryMessages()
 
-                        val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
 
-                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger() }
+                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger(any()) }
                         emottakEventManagerCalls shouldBe 1
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
@@ -908,11 +909,11 @@ class MeldingerApiSpek :
                                     Uuid.random().toString(),
                                 ),
                             )
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns data
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
-                        val response = client.getWithAuth("/v1/hentretrymeldinger")
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
 
-                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger() }
+                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger(any()) }
                         emottakEventManagerCalls shouldBe 1
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
@@ -947,11 +948,39 @@ class MeldingerApiSpek :
                             install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        coEvery { mockKafkaService.hentRetryMeldinger() } returns RetryMessageData(emptyList())
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns RetryMessageData(emptyList())
+                        val response = client.getWithAuth("/v1/hentretrymeldinger?retning=out")
+                        response.status shouldBe HttpStatusCode.OK
+                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger(any()) }
+                        emottakEventManagerCalls shouldBe 0
+                    }
+                }
+
+                it("should not fail if retning is unknown or invalid") {
+                    val directions = listOf("opp", "{}", "[]", "null")
+                    val data = getRetryMessages()
+                    withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
+                        for (retning in directions) {
+                            coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
+                            val response = client.getWithAuth("/v1/hentretrymeldinger?retning=$retning")
+                            response.status shouldBe HttpStatusCode.OK
+                            val mottattRetning = slot<String>()
+                            coVerify (exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
+                            mottattRetning.captured shouldBe retning
+                            clearMocks(mockKafkaService)
+                        }
+                    }
+                }
+
+                it("should not fail if retning is missing") {
+                    withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
+                        val data = getRetryMessages()
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
                         val response = client.getWithAuth("/v1/hentretrymeldinger")
                         response.status shouldBe HttpStatusCode.OK
-                        coVerify(exactly = 1) { mockKafkaService.hentRetryMeldinger() }
-                        emottakEventManagerCalls shouldBe 0
+                        val mottattRetning = slot<String>()
+                        coVerify (exactly = 1) { mockKafkaService.hentRetryMeldinger(capture(mottattRetning)) }
+                        mottattRetning.captured shouldBe ""
                     }
                 }
             }
