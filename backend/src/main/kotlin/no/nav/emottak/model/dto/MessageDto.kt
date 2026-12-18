@@ -19,6 +19,7 @@ data class MessageDto(
     val count: Int,
     val status: String? = null,
     val readableId: String,
+    val conversationId: String? = null,
 )
 
 fun String.toPageMessageInfo(): Page<MessageInfo> {
