@@ -1352,6 +1352,7 @@ if (process.env.NODE_ENV === 'development') {
         let retryMeldinger = [
             {
                 "requestId": "931c5b8f-7781-4d18-b924-345fb86ecd52",
+                "skipRequested": true,
                 "timestamp": "1794614601355",
                 "senderAddress": "min@epost.no",
                 "retryCount": "30",
@@ -1373,6 +1374,7 @@ if (process.env.NODE_ENV === 'development') {
                 }
             }, {
                 "requestId": "a79bf82a-a197-497b-baf4-241e14a8aeee",
+                "skipRequested": false,
                 "timestamp": "1794624601355",
                 "senderAddress": "din@epost.no",
                 "retryCount": "2",
@@ -1394,6 +1396,7 @@ if (process.env.NODE_ENV === 'development') {
                 }
             }, {
                 "requestId": "7fa4d766-24bb-4f9e-af02-97126676b944",
+                "skipRequested": false,
                 "timestamp": "1794634601355",
                 "senderAddress": "skien@kommune.no",
                 "retryCount": "7",

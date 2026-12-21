@@ -10,5 +10,6 @@ data class RetryMessage(
     val retryCount: String,
     val retryReason: String,
     val retryableAfter: String,
+    val skipRequested: Boolean,
     val message: MottakIdInfo? = null,
 )

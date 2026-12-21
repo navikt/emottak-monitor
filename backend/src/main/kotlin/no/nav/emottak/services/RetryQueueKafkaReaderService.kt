@@ -104,6 +104,7 @@ private fun ConsumerRecord<String, ByteArray>.toRetryMessage(key: String) =
         retryCount = lastHeaderValue("retryCount").orEmpty(),
         retryReason = lastHeaderValue("retryReason").orEmpty(),
         retryableAfter = lastHeaderValue("retryableAfter").orEmpty(),
+        skipRequested = false,
     )
 
 private fun ConsumerRecord<String, ByteArray>.lastHeaderValue(name: String): String? =

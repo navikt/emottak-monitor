@@ -136,7 +136,7 @@ private fun Application.serverSetup(
                 hentPartnerListe(meldingService, eventManagerHttpClient)
                 hentAbonnementListe(meldingService)
                 hentConversationStatusEbms(eventManagerHttpClient)
-                hentRetryMeldinger(retryQueueKafkaReaderService, eventManagerHttpClient)
+                hentRetryMeldinger(retryQueueKafkaReaderService, eventManagerHttpClient, ebmsAsyncHttpClient)
                 stoppRetryMeldinger(ebmsAsyncHttpClient)
             }
         }

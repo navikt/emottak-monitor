@@ -31,6 +31,7 @@ type RetryMessage = {
   retryCount: string;
   retryReason: string;
   retryableAfter: string;
+  skipRequested: boolean;
   message?: MottakIdInfo;
 };
 
@@ -41,6 +42,7 @@ type RetryMessageDisplay = {
   retryCount: number;
   retryReason: string;
   retryableAfter: string;
+  skipRequested: boolean;
   datoMottatt?: string;
   mottakId?: string;
   role?: string;
@@ -95,6 +97,7 @@ const RetryMeldingerEbms = () => {
       retryCount: parseInt(retryMessage.retryCount),
       retryReason: retryMessage.retryReason,
       retryableAfter: retryMessage.retryableAfter,
+      skipRequested: retryMessage.skipRequested,
       datoMottatt: retryMessage.message?.datoMottatt ?? undefined,
       mottakId: retryMessage.message?.mottakId ?? undefined,
       role: retryMessage.message?.role ?? undefined,
@@ -407,15 +410,26 @@ const RetryMeldingerEbms = () => {
                       )}
                     </Table.DataCell>
                     <Table.DataCell>
-                      <CustomCheckbox
-                        hideLabel
-                        checked={selectedRequestIds.has(message.requestId)}
-                        disabled={stoppingRetry}
-                        classNameCheckbox={retryStyles.checkbox}
-                        onChange={(event) => toggleMessageSelection(message.requestId, event.target.checked)}
-                      >
-                        Velg melding {message.mottakId ?? message.requestId} for stopp av rekjøring
-                      </CustomCheckbox>
+                      {message.skipRequested ? (
+                        <span
+                          role="img"
+                          aria-label="Stopping allerede forespurt"
+                          title="Stopping allerede forespurt"
+                          className={tableStyles.statusIcon}
+                        >
+                          🛑
+                        </span>
+                      ) : (
+                        <CustomCheckbox
+                          hideLabel
+                          checked={selectedRequestIds.has(message.requestId)}
+                          disabled={stoppingRetry}
+                          classNameCheckbox={retryStyles.checkbox}
+                          onChange={(event) => toggleMessageSelection(message.requestId, event.target.checked)}
+                        >
+                          Velg melding {message.mottakId ?? message.requestId} for stopp av rekjøring
+                        </CustomCheckbox>
+                      )}
                     </Table.DataCell>
                   </Table.Row>
               );
