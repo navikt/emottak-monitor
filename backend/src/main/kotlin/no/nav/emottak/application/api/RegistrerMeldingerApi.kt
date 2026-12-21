@@ -569,7 +569,7 @@ fun Route.stoppRetryMeldinger(httpClient: HttpClient): Route =
         try {
             log.info("Ber ebms-async stoppe rekjøring av {} meldinger...", requestIds.size)
             val response =
-                httpClient.post("$ebmsAsyncUrl/api/retry/incoming/skip") {
+                httpClient.post("$ebmsAsyncUrl/api/retry/skip") {
                     expectSuccess = false
                     contentType(ContentType.Application.Json)
                     setBody(requestIds)
