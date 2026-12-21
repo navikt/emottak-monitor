@@ -437,7 +437,8 @@ fun Route.hentConversationStatusEbms(httpClient: HttpClient): Route =
 @InternalAPI
 fun Route.hentRetryMeldinger(
     service: RetryQueueKafkaReaderService,
-    httpClient: HttpClient,
+    eventManagerHttpClient: HttpClient,
+    ebmsAsyncHttpClient: HttpClient,
 ): Route =
     get("/hentretrymeldinger") {
         val retning = getQueryParameter("retning")
@@ -450,8 +451,13 @@ fun Route.hentRetryMeldinger(
                 call.respond(retryQueueMessages)
                 return@get
             }
-            val (bulkResponse, error) = getMessagesMetadata(httpClient, retryQueueMessages.retryMessages.map { it.requestId }.distinct())
-            call.respond(mergeRetryData(retryQueueMessages, bulkResponse, error))
+            val skippingRequestIds = getSkippingRequestIds(ebmsAsyncHttpClient)
+            val (bulkResponse, error) =
+                getMessagesMetadata(
+                    eventManagerHttpClient,
+                    retryQueueMessages.retryMessages.map { it.requestId }.distinct(),
+                )
+            call.respond(mergeRetryData(retryQueueMessages, skippingRequestIds, bulkResponse, error))
         } catch (_: RetryConsumerDisabledException) {
             call.respond(HttpStatusCode.ServiceUnavailable, "Retry-visning er ikke aktivert.")
         } catch (e: RetryReadTimeoutException) {
@@ -468,6 +474,19 @@ fun Route.hentRetryMeldinger(
             call.respond(HttpStatusCode.ServiceUnavailable, message)
         }
     }
+
+@InternalAPI
+private suspend fun RoutingContext.getSkippingRequestIds(httpClient: HttpClient): List<String> {
+    log.info("Henter requestId'er som allerede er markert for skipping...")
+    return try {
+        val (status, response) = executeREST(httpClient, url = "$ebmsAsyncUrl/api/retry/skip", useCallRespond = false)
+        if (status != HttpStatusCode.OK) return listOf()
+        Json.decodeFromString<List<String>>(response)
+    } catch (_: Exception) {
+        currentCoroutineContext().ensureActive()
+        listOf()
+    }
+}
 
 private suspend fun getMessagesMetadata(
     httpClient: HttpClient,
@@ -499,12 +518,21 @@ private suspend fun getMessagesMetadata(
 @OptIn(ExperimentalSerializationApi::class)
 private suspend fun mergeRetryData(
     retryQueueMessages: RetryMessageData,
+    skippingRequestIds: List<String>,
     bulkResponse: HttpResponse?,
     error: String?,
 ): RetryMessageData {
+    val skippingIds = skippingRequestIds.toSet()
+    val retryQueueWithSkipStatus =
+        retryQueueMessages.copy(
+            retryMessages =
+                retryQueueMessages.retryMessages.map { retryMessage ->
+                    retryMessage.copy(skipRequested = retryMessage.requestId in skippingIds)
+                },
+        )
     val warnings = mutableListOf<String?>(retryQueueMessages.warning, error)
     if (bulkResponse == null) {
-        return retryQueueMessages.copy(
+        return retryQueueWithSkipStatus.copy(
             warning = warnings.toNonNullString(),
         )
     }
@@ -512,7 +540,7 @@ private suspend fun mergeRetryData(
         val msg = "Feilet med å hente data fra emottak-event-manager: HTTP ${bulkResponse.status.value} ${bulkResponse.status.description}."
         log.warn(msg)
         warnings.add(msg)
-        return retryQueueMessages.copy(
+        return retryQueueWithSkipStatus.copy(
             warning = warnings.toNonNullString(),
         )
     }
@@ -523,7 +551,7 @@ private suspend fun mergeRetryData(
             val error = "emottak-event-manager returnerte ugyldig JSON (JsonDecodingException)."
             log.error(error, e)
             warnings.add(error)
-            return retryQueueMessages.copy(
+            return retryQueueWithSkipStatus.copy(
                 warning = warnings.toNonNullString(),
             )
         }
@@ -533,7 +561,7 @@ private suspend fun mergeRetryData(
         warnings.add("$msg.")
     }
     val retryMessages =
-        retryQueueMessages.retryMessages.map { retryMessage ->
+        retryQueueWithSkipStatus.retryMessages.map { retryMessage ->
             retryMessage.copy(message = Uuid.parseOrNull(retryMessage.requestId)?.let { messagesMetadata.content[it]?.toMottakIdInfo() })
         }
     val missingCount = retryMessages.count { it.message == null }
@@ -542,7 +570,7 @@ private suspend fun mergeRetryData(
         log.warn(msg)
         warnings.add(msg)
     }
-    return retryQueueMessages.copy(
+    return retryQueueWithSkipStatus.copy(
         retryMessages = retryMessages,
         warning = warnings.toNonNullString(),
     )

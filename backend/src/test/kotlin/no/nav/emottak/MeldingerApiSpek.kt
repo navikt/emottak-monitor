@@ -244,7 +244,12 @@ class MeldingerApiSpek :
                                     respond(
                                         status = HttpStatusCode.OK,
                                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                                        content = """{"invalidRequestIds":[],"alreadySkippingIds":[]}""",
+                                        content =
+                                            if (request.method == HttpMethod.Get) {
+                                                "[]"
+                                            } else {
+                                                """{"invalidRequestIds":[],"alreadySkippingIds":[]}"""
+                                            },
                                     )
                                 else ->
                                     respond(
@@ -762,11 +767,17 @@ class MeldingerApiSpek :
             describe("Retry-queue reader tests") {
 
                 it("returns retry messages and accumulated warnings") {
+                    val data = getRetryMessages(listOf("ABC")).copy(warning = "There are more messages.")
                     val mockHttpClient =
                         HttpClient(
                             MockEngine {
                                 respond(
-                                    content = """{"content":{},"invalidIds":["ABC"]}""".trimMargin(), // 1 ID'er var ugyldige.
+                                    content =
+                                        if (it.method == HttpMethod.Get) {
+                                            """["ABC"]"""
+                                        } else {
+                                            """{"content":{},"invalidIds":["ABC"]}""" // 1 ID'er var ugyldige.
+                                        },
                                     status = HttpStatusCode.OK,
                                     headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                                 )
@@ -775,7 +786,6 @@ class MeldingerApiSpek :
                             install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        val data = getRetryMessages().copy(warning = "There are more messages.")
                         coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
                         val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
@@ -783,7 +793,7 @@ class MeldingerApiSpek :
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
                         retryMessageData shouldNotBe null
-                        retryMessageData.retryMessages shouldBe data.retryMessages
+                        retryMessageData.retryMessages shouldBe data.retryMessages.map { it.copy(skipRequested = true) }
                         retryMessageData.warning shouldBe
                             "${data.warning}\n1 ID'er var ugyldige.\nMangler meldingsdetaljer for 1 retry-meldinger."
                     }
@@ -818,7 +828,8 @@ class MeldingerApiSpek :
                             SerializationException("Secret Serialization-error") to
                                 "emottak-event-manager returnerte ugyldig JSON (SerializationException).",
                         )
-                    val data = getRetryMessages()
+                    val data = getRetryMessages(listOf(Uuid.random().toString(), Uuid.random().toString()))
+                    val skippingId = data.retryMessages.first().requestId
                     val logger = log.shouldBeInstanceOf<Logger>()
                     val originalAdditivity = logger.isAdditive
                     val appender = ListAppender<ILoggingEvent>().apply { start() }
@@ -829,7 +840,19 @@ class MeldingerApiSpek :
                             appender.list.clear()
                             coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
                             val mockHttpClient =
-                                HttpClient(MockEngine { throw failure }) {
+                                HttpClient(
+                                    MockEngine { request ->
+                                        if (request.method == HttpMethod.Get) {
+                                            request.url.fullPath shouldBe "/api/retry/skip"
+                                            respond(
+                                                content = Json.encodeToString(listOf(skippingId)),
+                                                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                            )
+                                        } else {
+                                            throw failure
+                                        }
+                                    },
+                                ) {
                                     install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                                 }
                             withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
@@ -837,7 +860,8 @@ class MeldingerApiSpek :
                                 response.status shouldBe HttpStatusCode.OK
                                 val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
                                 retryMessageData shouldNotBe null
-                                retryMessageData.retryMessages shouldBe data.retryMessages
+                                retryMessageData.retryMessages shouldBe
+                                    data.retryMessages.map { it.copy(skipRequested = it.requestId == skippingId) }
                                 retryMessageData.warning shouldBe failureMessage
                                 retryMessageData.warning shouldNotContain "Secret"
                             }
@@ -863,6 +887,7 @@ class MeldingerApiSpek :
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
                         retryMessageData shouldNotBe null
                         retryMessageData.warning shouldBe null
+                        retryMessageData.retryMessages.single().skipRequested shouldBe false
                         retryMessageData.retryMessages.size shouldBe data.retryMessages.size
                         retryMessageData.retryMessages[0].message shouldNotBe null
                         val id = retryMessageData.retryMessages[0].requestId
@@ -870,13 +895,110 @@ class MeldingerApiSpek :
                     }
                 }
 
+                it("should return messages with skipRequested=false when the skip lookup fails or returns an empty list") {
+                    val ids = listOf(Uuid.random().toString(), Uuid.random().toString())
+                    val data = getRetryMessages(ids)
+                    val skipResponses =
+                        listOf(
+                            HttpStatusCode.OK to "[]",
+                            HttpStatusCode.ServiceUnavailable to "Unavailable",
+                            HttpStatusCode.OK to "invalid-json",
+                            HttpStatusCode.OK to """{"unexpected":"object"}""",
+                        )
+                    for ((skipStatus, skipBody) in skipResponses) {
+                        var skipCalls = 0
+                        var metadataCalls = 0
+                        HttpClient(
+                            MockEngine { request ->
+                                when (request.method) {
+                                    HttpMethod.Get -> {
+                                        request.url.fullPath shouldBe "/api/retry/skip"
+                                        skipCalls++
+                                        respond(
+                                            content = skipBody,
+                                            status = skipStatus,
+                                            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                        )
+                                    }
+                                    HttpMethod.Post -> {
+                                        request.url.fullPath shouldBe "/message-details/bulk"
+                                        metadataCalls++
+                                        respond(
+                                            content = Json.encodeToString(getBulkMessageDetails(ids)),
+                                            headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                        )
+                                    }
+                                    else -> error("Unexpected request: ${request.method}")
+                                }
+                            },
+                        ) {
+                            install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                        }.use { httpClient ->
+                            withTestApplicationForApi(messageQueryService, httpClient, mockKafkaService) {
+                                coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
+
+                                val response = client.getWithAuth("/v1/hentretrymeldinger?retning=out")
+
+                                response.status shouldBe HttpStatusCode.OK
+                                val result = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
+                                result.warning shouldBe null
+                                result.retryMessages.size shouldBe ids.size
+                                result.retryMessages[0].skipRequested shouldBe false
+                                result.retryMessages[1].skipRequested shouldBe false
+                                result.retryMessages[0].message shouldNotBe null
+                                result.retryMessages[1].message shouldNotBe null
+                                skipCalls shouldBe 1
+                                metadataCalls shouldBe 1
+                            }
+                        }
+                    }
+                }
+
+                it("preserves skipRequested when the metadata request returns an HTTP error") {
+                    val data = getRetryMessages(listOf(Uuid.random().toString(), Uuid.random().toString()))
+                    val skippingId = data.retryMessages.first().requestId
+                    HttpClient(
+                        MockEngine { request ->
+                            when (request.method) {
+                                HttpMethod.Get ->
+                                    respond(
+                                        content = Json.encodeToString(listOf(skippingId)),
+                                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    )
+                                HttpMethod.Post -> respond(content = "Unavailable", status = HttpStatusCode.ServiceUnavailable)
+                                else -> error("Unexpected request: ${request.method}")
+                            }
+                        },
+                    ) {
+                        install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
+                    }.use { httpClient ->
+                        withTestApplicationForApi(messageQueryService, httpClient, mockKafkaService) {
+                            coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
+
+                            val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
+
+                            response.status shouldBe HttpStatusCode.OK
+                            val result = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
+                            result.retryMessages[0].skipRequested shouldBe true
+                            result.retryMessages[1].skipRequested shouldBe false
+                            result.warning shouldBe "Feilet med å hente data fra emottak-event-manager: HTTP 503 Service Unavailable."
+                        }
+                    }
+                }
+
                 it("should warn (not fail) if response from emottak-event-manager is invalid") {
+                    val data = getRetryMessages()
                     var emottakEventManagerCalls = 0
                     val restBackendMock =
                         MockEngine {
-                            emottakEventManagerCalls++
+                            if (it.method == HttpMethod.Post) emottakEventManagerCalls++
                             respond(
-                                content = """{"content":{},"invalidIds":[],"something":"invalid"}""",
+                                content =
+                                    if (it.method == HttpMethod.Get) {
+                                        Json.encodeToString(data.retryMessages.map { it.requestId })
+                                    } else {
+                                        """{"content":{},"invalidIds":[],"something":"invalid"}"""
+                                    },
                                 status = HttpStatusCode.OK,
                                 headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                             )
@@ -886,7 +1008,7 @@ class MeldingerApiSpek :
                             install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns getRetryMessages()
+                        coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
                         val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
 
@@ -895,16 +1017,31 @@ class MeldingerApiSpek :
                         response.status shouldBe HttpStatusCode.OK
                         val retryMessageData = Json.decodeFromString<RetryMessageData>(response.bodyAsText())
                         retryMessageData shouldNotBe null
+                        retryMessageData.retryMessages shouldBe data.retryMessages.map { it.copy(skipRequested = true) }
                         retryMessageData.warning shouldNotBe null
                         retryMessageData.warning shouldBe "emottak-event-manager returnerte ugyldig JSON (JsonDecodingException)."
                     }
                 }
 
                 it("should preserve messages order as returned from kafka") {
+                    val data =
+                        getRetryMessages(
+                            listOf(
+                                Uuid.random().toString(),
+                                Uuid.random().toString(),
+                                Uuid.random().toString(),
+                            ),
+                        )
                     var emottakEventManagerCalls = 0
                     val mockHttpClient =
                         HttpClient(
                             MockEngine {
+                                if (it.method == HttpMethod.Get) {
+                                    return@MockEngine respond(
+                                        content = Json.encodeToString(listOf(data.retryMessages.first().requestId)),
+                                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    )
+                                }
                                 emottakEventManagerCalls++
                                 val request = Json.decodeFromString<FindByUuidRequestDto>(it.body.shouldBeInstanceOf<TextContent>().text)
                                 respond(
@@ -920,14 +1057,6 @@ class MeldingerApiSpek :
                             install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) { json() }
                         }
                     withTestApplicationForApi(messageQueryService, mockHttpClient, mockKafkaService) {
-                        val data =
-                            getRetryMessages(
-                                listOf(
-                                    Uuid.random().toString(),
-                                    Uuid.random().toString(),
-                                    Uuid.random().toString(),
-                                ),
-                            )
                         coEvery { mockKafkaService.hentRetryMeldinger(any()) } returns data
 
                         val response = client.getWithAuth("/v1/hentretrymeldinger?retning=in")
@@ -942,12 +1071,15 @@ class MeldingerApiSpek :
                         retryMessageData.retryMessages[0].requestId shouldBe data.retryMessages[0].requestId
                         retryMessageData.retryMessages[0].message shouldNotBe null
                         retryMessageData.retryMessages[0].message!!.mottakId shouldBe "IN.3"
+                        retryMessageData.retryMessages[0].skipRequested shouldBe true
                         retryMessageData.retryMessages[1].requestId shouldBe data.retryMessages[1].requestId
                         retryMessageData.retryMessages[1].message shouldNotBe null
                         retryMessageData.retryMessages[1].message!!.mottakId shouldBe "IN.2"
+                        retryMessageData.retryMessages[1].skipRequested shouldBe false
                         retryMessageData.retryMessages[2].requestId shouldBe data.retryMessages[2].requestId
                         retryMessageData.retryMessages[2].message shouldNotBe null
                         retryMessageData.retryMessages[2].message!!.mottakId shouldBe "IN.1"
+                        retryMessageData.retryMessages[2].skipRequested shouldBe false
                     }
                 }
 
@@ -1164,7 +1296,7 @@ private fun <T> withTestApplicationForApi(
                     hentPartnerListe(messageQueryService, mockHttpClient)
                     hentAbonnementListe(messageQueryService)
                     hentConversationStatusEbms(mockHttpClient)
-                    hentRetryMeldinger(mockKafkaService, mockHttpClient)
+                    hentRetryMeldinger(mockKafkaService, mockHttpClient, mockHttpClient)
                     stoppRetryMeldinger(mockHttpClient)
                 }
             }
