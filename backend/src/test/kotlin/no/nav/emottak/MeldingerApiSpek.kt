@@ -240,7 +240,7 @@ class MeldingerApiSpek :
                                         status = HttpStatusCode.OK,
                                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
                                     )
-                                contains("/api/retry/incoming/skip") ->
+                                contains("/api/retry/skip") ->
                                     respond(
                                         status = HttpStatusCode.OK,
                                         headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
@@ -1015,7 +1015,7 @@ class MeldingerApiSpek :
                         MockEngine { request ->
                             requests++
                             request.method shouldBe HttpMethod.Post
-                            request.url.toString() shouldBe "$ebmsAsyncUrl/api/retry/incoming/skip"
+                            request.url.toString() shouldBe "$ebmsAsyncUrl/api/retry/skip"
                             request.body.contentType?.withoutParameters() shouldBe ContentType.Application.Json
                             val body = request.body.shouldBeInstanceOf<TextContent>().text
                             Json.decodeFromString<List<String>>(body) shouldBe requestIds
