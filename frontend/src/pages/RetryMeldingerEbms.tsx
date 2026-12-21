@@ -68,6 +68,7 @@ const RetryMeldingerEbms = () => {
   const [toDate, setToDate] = useState(initialToDate(""));
   const [fromTime, setFromTime] = useState(initialTime(""));
   const [toTime, setToTime] = useState(initialTime(""));
+  const [direction, setDirection] = useState("in");
 
   const [selectedRequestIds, setSelectedRequestIds] = useState<Set<string>>(new Set());
   const [stoppingRetry, setStoppingRetry] = useState(false);
@@ -76,7 +77,7 @@ const RetryMeldingerEbms = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
 
-  const { fetchState, callRequest } = useFetch<RetryMessageData>(`/v1/hentretrymeldinger`);
+  const { fetchState, callRequest } = useFetch<RetryMessageData>(`/v1/hentretrymeldinger?retning=${direction}`);
   const { loading, error, data } = fetchState;
   const retryMessages = data?.retryMessages ?? [];
   const warning = data?.warning ?? "";
@@ -268,6 +269,11 @@ const RetryMeldingerEbms = () => {
             setCurrentPage(1);
           }}
           filterKeys={["service", "action", "role"]}
+          onDirectionChange={(value) => {
+            setSelectedRequestIds(new Set());
+            setCurrentPage(1);
+            setDirection(value);
+          }}
         />
         <div className={retryStyles.buttonDiv}>
           <Button
