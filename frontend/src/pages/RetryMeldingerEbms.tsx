@@ -269,7 +269,11 @@ const RetryMeldingerEbms = () => {
             setCurrentPage(1);
           }}
           filterKeys={["service", "action", "role"]}
-          onDirectionChange={setDirection}
+          onDirectionChange={(value) => {
+            setSelectedRequestIds(new Set());
+            setCurrentPage(1);
+            setDirection(value);
+          }}
         />
         <div className={retryStyles.buttonDiv}>
           <Button
