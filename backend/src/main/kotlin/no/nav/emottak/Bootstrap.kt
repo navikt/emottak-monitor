@@ -43,7 +43,7 @@ fun main() {
 
     val database = Database(config.database, vaultSecrets)
     log.info("Database is ok")
-    val messageQueryService = MessageQueryService(database, config.database.prefix.value)
+    val messageQueryService = MessageQueryService(database, config.database.prefix.value, config.database.sqlTimeout)
     val eventManagerHttpClient: HttpClient = scopedAuthHttpClient(getEventManagerScope()).invoke()
     val cpaRepoHttpClient: HttpClient = scopedAuthHttpClient(getCpaRepoScope()).invoke()
     val ebmsAsyncHttpClient: HttpClient = scopedAuthHttpClient(getEbmsAsyncScope()).invoke()
